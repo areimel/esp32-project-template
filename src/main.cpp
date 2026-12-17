@@ -43,7 +43,7 @@ BleKeyboard keyboard;
 uint32_t lastGeneration = 0;
 #endif
 #if FEATURE_DISPLAY
-Display display;
+Display disp;  // not `display`: that is the namespace of display::Screen
 StatusModel shown;
 #endif
 
@@ -101,9 +101,13 @@ StatusModel model(bool updating = false) {
 }
 
 void refreshScreen(uint32_t now) {
+  static bool drawn = false;
+  disp.tick(now);  // sends a rate-limited e-ink frame once its interval has passed
   const StatusModel next = model();
-  if (next == shown && !redrawTimer.due(now)) return;
-  drawStatus(display, shown = next);
+  const bool idle = !disp.mono() && redrawTimer.due(now);  // e-ink redraws only on change
+  if (drawn && next == shown && !idle) return;
+  drawn = true;
+  drawStatus(disp, shown = next);
 }
 #endif  // FEATURE_DISPLAY
 
@@ -116,7 +120,7 @@ void onOtaStart() {
   keyboard.releaseAll();  // a key held mid-press must not stay down on the host for the transfer
 #endif
 #if FEATURE_DISPLAY
-  drawStatus(display, shown = model(true));
+  drawStatus(disp, shown = model(true));
 #endif
 }
 #endif
@@ -134,8 +138,8 @@ void setup() {
   board::begin(AppConfig::DISPLAY_BRIGHTNESS);
   LOG_I("%s %s on %s (%u buttons)", AppConfig::PROJECT_NAME, FIRMWARE_VERSION, BOARD_LABEL, board::buttonCount());
 #if FEATURE_DISPLAY
-  display.begin(board::display(), AppConfig::DISPLAY_BRIGHTNESS);
-  display.splash(AppConfig::PROJECT_NAME, FIRMWARE_VERSION);
+  disp.begin(board::screen(), AppConfig::DISPLAY_BRIGHTNESS);
+  disp.splash(AppConfig::PROJECT_NAME, FIRMWARE_VERSION);
 #endif
 #if FEATURE_BLE_HID
   // begin() first (clearing bonds needs NimBLE); bonds clear before the screen says so.
@@ -144,7 +148,7 @@ void setup() {
       kBondHoldMs,
       [](uint32_t remaining) {
 #if FEATURE_DISPLAY
-        display.holdProgress("BONDS", remaining, remaining == 0);
+        disp.holdProgress("BONDS", remaining, remaining == 0);
 #endif
         (void)remaining;
       },

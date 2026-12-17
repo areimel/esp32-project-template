@@ -67,7 +67,17 @@ bool charging() { return M5.Power.isCharging() == m5::Power_Class::is_charging; 
 void setStatusLed(bool) {}  // the Stick-S3 has no status LED exposed through this layer
 
 #if BOARD_HAS_DISPLAY
-M5GFX& display() { return M5.Display; }
+display::Screen& screen() {
+  static struct M5Screen : display::Screen {
+    void show(M5Canvas& canvas) override { canvas.pushSprite(&M5.Display, 0, 0); }
+    void setBrightness(uint8_t b) override { M5.Display.setBrightness(b); }
+  } s;
+  s.width = int16_t(M5.Display.width());  // after setRotation in begin()
+  s.height = int16_t(M5.Display.height());
+  s.round = BOARD_DISPLAY_ROUND;
+  s.mono = BOARD_DISPLAY_MONO;
+  return s;
+}
 #endif
 }  // namespace board
 #endif  // BOARD_DRIVER_M5

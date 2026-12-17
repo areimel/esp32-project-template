@@ -1,24 +1,55 @@
 // Host screenshot tool: renders the template's screens with the unmodified
 // Display and drawStatus code and writes PNGs.
 //   program <board-id> <width> <height> <round 0|1> <mono 0|1> <outdir>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
 
+#include <Arduino.h>  // test/stubs: fakeMillis, delay()
 #include "Display.h"
 #include "StatusView.h"
 #include "generated_config.h"
 
-static bool writePng(M5GFX& gfx, const std::string& path) {
-  size_t len = 0;
-  void* png = gfx.createPng(&len, 0, 0, gfx.width(), gfx.height());
-  if (!png) return false;
-  FILE* f = fopen(path.c_str(), "wb");
-  bool ok = f && fwrite(png, 1, len, f) == len;
-  if (f) fclose(f);
-  free(png);
-  return ok;
-}
+namespace {
+// The simulated panel: show() encodes the canvas it is handed as a PNG. On a round
+// panel everything outside the circle is painted mid-grey so clipping is visible.
+class PngScreen : public display::Screen {
+ public:
+  std::string path;  // set before each show()
+  bool ok = true;
+
+  void show(M5Canvas& canvas) override {
+    const int w = canvas.width(), h = canvas.height();
+    size_t len = 0;
+    void* png = nullptr;
+    if (!round) {
+      png = canvas.createPng(&len, 0, 0, w, h);
+    } else {
+      lgfx::LGFX_Sprite masked;
+      masked.setColorDepth(canvas.getColorDepth());
+      masked.createSprite(w, h);
+      canvas.pushSprite(&masked, 0, 0);
+      const float r = w / 2.0f;
+      for (int y = 0; y < h; ++y) {
+        const float dy = y + 0.5f - r;
+        const float half = dy * dy >= r * r ? 0 : sqrtf(r * r - dy * dy);
+        const int x0 = int(ceilf(r - half - 0.5f)), x1 = int(floorf(r + half - 0.5f));
+        masked.fillRect(0, y, x0 > 0 ? x0 : 0, 1, kOutside);
+        masked.fillRect(x1 + 1, y, w - x1 - 1, 1, kOutside);
+      }
+      png = masked.createPng(&len, 0, 0, w, h);
+    }
+    FILE* f = png ? fopen(path.c_str(), "wb") : nullptr;
+    ok &= f && fwrite(png, 1, len, f) == len;
+    if (f) fclose(f);
+    free(png);
+  }
+
+ private:
+  static constexpr uint16_t kOutside = 0x8410;  // mid-grey RGB565
+};
+}  // namespace
 
 int main(int argc, char** argv) {
   if (argc != 7) {
@@ -27,15 +58,18 @@ int main(int argc, char** argv) {
   }
   const std::string id = argv[1], out = std::string(argv[6]) + "/" + id;
   const int w = atoi(argv[2]), h = atoi(argv[3]);
-  const bool mono = atoi(argv[5]) != 0;  // round (argv[4]) is parsed for later layouts
   if (w <= 0 || h <= 0) return 2;
 
-  M5GFX gfx;
-  gfx.setColorDepth(mono ? 1 : 16);
-  if (!gfx.createSprite(w, h)) return 1;
+  PngScreen screen;
+  screen.width = int16_t(w);
+  screen.height = int16_t(h);
+  screen.round = atoi(argv[4]) != 0;
+  screen.mono = atoi(argv[5]) != 0;
+  screen.path = out + "-init.png";  // begin() shows the blank canvas; discarded below
 
   Display display;
-  display.begin(gfx, 128);
+  display.begin(screen, 128);
+  remove(screen.path.c_str());
 
   StatusModel m;
   m.ble = BleStatus::Ready;
@@ -45,14 +79,16 @@ int main(int argc, char** argv) {
   m.charging = false;
   m.lastAction = "NEXT";
 
-  bool ok = true;
-  display.splash(AppConfig::PROJECT_NAME, FIRMWARE_VERSION);  // delay() is a no-op here
-  ok &= writePng(gfx, out + "-splash.png");
-  drawStatus(display, m);
-  ok &= writePng(gfx, out + "-status.png");
-  display.holdProgress("CLEAR BONDS", 1500, false);
-  ok &= writePng(gfx, out + "-hold.png");
-  display.fatal("Example fault message: display self-test");
-  ok &= writePng(gfx, out + "-fatal.png");
-  return ok ? 0 : 1;
+  // Each screen: name the file, draw, then let the mono push interval elapse and tick().
+  auto shot = [&](const char* name, auto&& draw) {
+    screen.path = out + "-" + name + ".png";
+    draw();
+    fakeMillis += 2500;
+    display.tick(fakeMillis);
+  };
+  shot("splash", [&] { display.splash(AppConfig::PROJECT_NAME, FIRMWARE_VERSION); });
+  shot("status", [&] { drawStatus(display, m); });
+  shot("hold", [&] { display.holdProgress("CLEAR BONDS", 1500, false); });
+  shot("fatal", [&] { display.fatal("Example fault message: display self-test"); });
+  return screen.ok ? 0 : 1;
 }

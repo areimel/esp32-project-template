@@ -10,21 +10,19 @@
 namespace {
 using namespace Theme;
 using namespace draw;
-constexpr int W = 240, H = 135;
 constexpr uint32_t kHoldMs = 3000;  // A+B hold before bonds are cleared
 constexpr int kSplashSteps = 5;
 
-// ---- helpers --------------------------------------------------------------
 // Battery body, nub, fill and readout, right-aligned at `right`.
 // Returns the left edge of the readout cluster so callers can place text beside it.
 int drawBattery(M5Canvas& c, int right, int y, int pct, bool charging) {
   int x = right - 18;  // body 16x7 plus 2px nub, right aligned
-  c.drawRect(x, y, 16, 7, DIM);
-  c.fillRect(x + 16, y + 2, 2, 3, DIM);
+  frame(c, x, y, 16, 7, DIM);
+  fill(c, x + 16, y + 2, 2, 3, DIM);
   if (pct >= 0) {
     int w = (pct * 12 + 50) / 100;
     if (pct > 0 && w < 1) w = 1;
-    c.fillRect(x + 2, y + 2, w, 3, charging ? ACCENT : (pct <= 15 ? ALERT : INK));
+    fill(c, x + 2, y + 2, w, 3, charging ? ACCENT : (pct <= 15 ? ALERT : INK));
   }
   char buf[8];
   if (pct < 0) snprintf(buf, sizeof buf, "--");
@@ -38,89 +36,142 @@ int drawBattery(M5Canvas& c, int right, int y, int pct, bool charging) {
   }
   return left;
 }
+
+bool tall() { return height() >= 200; }  // room for larger type
 }  // namespace
 
 // ---- Display --------------------------------------------------------------
-void Display::begin(M5GFX& gfx, uint8_t brightness) {
-  gfx_ = &gfx;
-  gfx.setRotation(1);
-  gfx.setBrightness(brightness);
-  canvas_.setPsram(true);
-  canvas_.setColorDepth(16);
-  if (!canvas_.createSprite(W, H)) {
-    canvas_.setPsram(false);  // board without PSRAM: fall back to internal RAM
-    if (!canvas_.createSprite(W, H)) LOG_E("display: cannot allocate %dx%d canvas", W, H);
+void Display::begin(display::Screen& screen, uint8_t brightness) {
+  screen_ = &screen;
+  layout_ = makeLayout(screen.width, screen.height, screen.round);
+  draw::setup(layout_, screen.mono);
+  screen.setBrightness(brightness);
+  const size_t pixels = size_t(screen.width) * screen.height;
+  bool ok;
+  if (screen.mono) {
+    canvas_.setColorDepth(1);
+    ok = canvas_.createSprite(screen.width, screen.height);
+    canvas_.setPaletteColor(0, 0, 0, 0);        // index 0 black, 1 white: a set bit is white
+    canvas_.setPaletteColor(1, 255, 255, 255);  // on the X4 as well
+  } else {
+    canvas_.setPsram(true);
+    canvas_.setColorDepth(16);
+    ok = canvas_.createSprite(screen.width, screen.height);
+    if (!ok) {  // no PSRAM: internal RAM, 8-bit when 16-bit would not leave room
+      canvas_.setPsram(false);
+      canvas_.setColorDepth(pixels * 2 <= kMaxInternal16Bytes ? 16 : 8);
+      ok = canvas_.createSprite(screen.width, screen.height);
+    }
   }
-  canvas_.fillScreen(BG);
-  push();
+  if (!ok) LOG_E("display: cannot allocate %dx%d canvas", screen.width, screen.height);
+  clearAll();
+  flush();
 }
 
-void Display::push() { canvas_.pushSprite(gfx_, 0, 0); }
+void Display::clearAll() { draw::clear(canvas_, BG); }
+
+void Display::flush() {
+  screen_->show(canvas_);
+  lastShown_ = millis();
+  shownOnce_ = true;
+  pending_ = false;
+}
+
+void Display::push() {
+  holdState_ = 0;
+  if (!mono() || !shownOnce_ || uint32_t(millis() - lastShown_) >= kMonoPushMs) flush();
+  else pending_ = true;
+}
+
+void Display::tick(uint32_t now) {
+  if (pending_ && mono() && uint32_t(now - lastShown_) >= kMonoPushMs) flush();
+}
 
 void Display::header(const char* title, const char* status, int battery, bool charging) {
   char buf[40];
+  const int w = width();
   square(canvas_, 8, 5, 6, ACCENT);
   upper(buf, sizeof buf, title);
   label(canvas_, 18, 5, buf, DIM);
-  int left = drawBattery(canvas_, W - 8, 4, battery, charging);
+  int left = drawBattery(canvas_, w - 8, 4, battery, charging);
   if (status) labelRight(canvas_, left - 8, 5, status, DIM);
 }
 
 void Display::splash(const char* name, const char* version) {
   char title[32];
   upper(title, sizeof title, name);
-  for (int s = 0; s <= kSplashSteps; ++s) {
-    canvas_.fillScreen(BG);
-    cornerTicks(canvas_, 2, 2, W - 3, H - 3, ACCENT);
-    square(canvas_, 12, 12, 6, ACCENT);
-    label(canvas_, 24, 12, title, INK, 1, 2);
-    labelRight(canvas_, W - 12, 12, version ? version : "", DIM);
-    canvas_.drawFastHLine(12, 26, W - 24, LINE);
-    canvas_.drawRect(12, 112, W - 24, 8, LINE);
-    canvas_.fillRect(14, 114, (W - 28) * s / kSplashSteps, 4, ACCENT);
-    push();
-    delay(s == kSplashSteps ? 100 : 120);
+  const int w = width(), h = height();
+  const char* ver = version ? version : "";
+  const int ts = fitSize(title, w - 48 - textWidth(ver, 1, 1), tall() ? 3 : h >= 150 ? 2 : 1, 2);
+  const int rule = 12 + 8 * ts + 6;
+  for (int s = mono() ? kSplashSteps : 0; s <= kSplashSteps; ++s) {
+    clearAll();
+    cornerTicks(canvas_, 2, 2, w - 3, h - 3, ACCENT);
+    square(canvas_, 12, 12 + (8 * ts - 8) / 2, 6, ACCENT);
+    label(canvas_, 24, 12, title, INK, ts, 2);
+    labelRight(canvas_, w - 12, 12, ver, DIM);
+    hline(canvas_, 12, rule, w - 24, LINE);
+    if (!mono()) {  // a progress bar means nothing on a single e-ink frame
+      frame(canvas_, 12, h - 23, w - 24, 8, LINE);
+      fill(canvas_, 14, h - 21, (w - 28) * s / kSplashSteps, 4, ACCENT);
+    }
+    flush();
+    if (!mono()) delay(s == kSplashSteps ? 100 : 120);
   }
 }
 
 void Display::holdProgress(const char* action, uint32_t remainingMs, bool done) {
+  if (mono() && holdState_ == (done ? 2 : 1)) return;  // nothing new to refresh
   char buf[40];
-  canvas_.fillScreen(BG);
-  canvas_.fillRect(0, 0, W, 15, ACCENT);
+  const int w = width(), h = height();
+  clearAll();
+  fill(canvas_, 0, 0, w, 15, ACCENT);
   label(canvas_, 8, 4, "WARNING", BG, 1, 2);
-  labelRight(canvas_, W - 8, 4, "MAINTENANCE", BG);
-  cornerTicks(canvas_, 2, 18, W - 3, H - 3, ACCENT);
-  label(canvas_, 14, 26, "RESET", INK, 3, 1);
+  labelRight(canvas_, w - 8, 4, "MAINTENANCE", BG);
+  cornerTicks(canvas_, 2, 18, w - 3, h - 3, ACCENT);
   upper(buf, 12, action);
-  label(canvas_, 14, 52, buf, INK, 3, 1);
+  const int bs = fitSize(buf, w - 28, tall() ? 4 : 3, 1);
+  label(canvas_, 14, 26, "RESET", INK, bs, 1);
+  label(canvas_, 14, 26 + 8 * bs + 2, buf, INK, bs, 1);
+  const int ss = fitSize("BONDS CLEARED. RELEASE A+B.", w - 28, tall() ? 2 : 1, 1);
   if (!done) {
     uint32_t left = remainingMs > kHoldMs ? kHoldMs : remainingMs;
-    snprintf(buf, sizeof buf, "KEEP A+B HELD %lu", (unsigned long)((left + 999) / 1000));
-    label(canvas_, 14, 92, buf, ACCENT);
-    canvas_.drawRect(14, 106, W - 28, 8, LINE);
-    canvas_.fillRect(16, 108, int((W - 32) * (kHoldMs - left) / kHoldMs), 4, ACCENT);
+    if (mono()) snprintf(buf, sizeof buf, "KEEP A+B HELD");
+    else snprintf(buf, sizeof buf, "KEEP A+B HELD %lu", (unsigned long)((left + 999) / 1000));
+    label(canvas_, 14, h - 35 - 8 * ss, buf, ACCENT, ss);
+    if (!mono()) {
+      frame(canvas_, 14, h - 29, w - 28, 8, LINE);
+      fill(canvas_, 16, h - 27, int((w - 32) * (kHoldMs - left) / kHoldMs), 4, ACCENT);
+    }
   } else {
-    label(canvas_, 14, 88, "BONDS CLEARED. RELEASE A+B.", ACCENT);
-    label(canvas_, 14, 102, "FORGET DEVICE ON HOST,", INK);
-    label(canvas_, 14, 114, "THEN PAIR.", INK);
+    const int l3 = h - 13 - 8 * ss, l2 = l3 - 12 * ss, l1 = l2 - 14 * ss;
+    label(canvas_, 14, l1, "BONDS CLEARED. RELEASE A+B.", ACCENT, ss);
+    label(canvas_, 14, l2, "FORGET DEVICE ON HOST,", INK, ss);
+    label(canvas_, 14, l3, "THEN PAIR.", INK, ss);
   }
-  push();
+  flush();
+  holdState_ = done ? 2 : 1;
 }
 
 void Display::fatal(const char* msg) {
-  canvas_.fillScreen(BG);
-  canvas_.fillRect(0, 0, W, 15, ALERT);
-  label(canvas_, 8, 4, "FAULT", INK, 1, 2);
-  labelRight(canvas_, W - 8, 4, "HALTED", INK);
-  cornerTicks(canvas_, 2, 18, W - 3, H - 3, ALERT);
-  char buf[40];  // wrap at 36 columns, 6 lines max
+  const int w = width(), h = height();
+  clearAll();
+  fill(canvas_, 0, 0, w, 15, ALERT);
+  const uint16_t onBanner = mono() ? BG : INK;  // mono banners are black: ink would vanish
+  label(canvas_, 8, 4, "FAULT", onBanner, 1, 2);
+  labelRight(canvas_, w - 8, 4, "HALTED", onBanner);
+  cornerTicks(canvas_, 2, 18, w - 3, h - 3, ALERT);
+  const int ss = tall() ? 2 : 1, pitch = 8 * ss + 6;
+  const int cols = (w - 24) / (6 * ss) < 62 ? (w - 24) / (6 * ss) : 62;  // 36 on 240x135
+  const int lines = (h - 45) / pitch;                                      // 6 on 240x135
+  char buf[64];
   const char* s = msg ? msg : "";
-  for (int line = 0; line < 6 && *s; ++line) {
-    size_t n = 0;
-    while (*s && n < 36) buf[n++] = *s++;
+  for (int line = 0; line < lines && *s; ++line) {
+    int n = 0;
+    while (*s && n < cols) buf[n++] = *s++;
     buf[n] = 0;
-    label(canvas_, 14, 30 + line * 14, buf, INK, 1, 0);
+    label(canvas_, 14, 30 + line * pitch, buf, INK, ss, 0);
   }
-  push();
+  flush();
 }
 #endif  // FEATURE_DISPLAY

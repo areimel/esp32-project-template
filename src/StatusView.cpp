@@ -2,11 +2,13 @@
 #if FEATURE_DISPLAY
 #include <stdio.h>
 
+#include "Draw.h"
 #include "Theme.h"
 #include "generated_config.h"
 
 namespace {
 using namespace Theme;
+using namespace draw;
 
 const char* bleText(BleStatus s) {
   switch (s) {
@@ -26,36 +28,31 @@ const char* wifiText(const StatusModel& m) {
   }
 }
 
-// One "NAME  value" row: small dim name, larger value at x = 78.
+// One "NAME  value" row centred on y + 4: small dim name, larger value. Sizes grow
+// with the screen height; the value column sits right of the widest name.
 void row(M5Canvas& c, int y, const char* name, const char* value, uint16_t color) {
-  c.setFont(&fonts::Font0);
-  c.setTextSize(1);
-  c.setTextColor(DIM);
-  c.setCursor(14, y);
-  c.print(name);
-  c.setTextSize(2);
-  c.setTextColor(color);
-  c.setCursor(78, y - 4);
-  c.print(value);
+  const int vs = height() >= 200 ? 3 : 2;
+  label(c, 14, y + 4 - 4 * (vs - 1), name, DIM, vs - 1, 0);
+  label(c, vs == 2 ? 78 : 92, y + 4 - 4 * vs, value, color, vs, 0);
 }
 }  // namespace
 
 void drawStatus(Display& display, const StatusModel& m) {
   M5Canvas& c = display.canvas();
-  c.fillScreen(BG);
+  const int w = width(), h = height();
+  clear(c, BG);
   display.header(AppConfig::PROJECT_NAME, nullptr, m.battery, m.charging);
-  c.drawFastHLine(8, 18, 224, LINE);
-  row(c, 34, "BLE", bleText(m.ble), m.ble == BleStatus::Ready ? ACCENT : INK);
-  row(c, 58, "WIFI", wifiText(m), m.wifi == WifiStatus::Connected ? ACCENT : INK);
-  if (m.updating) row(c, 82, "OTA", "UPDATING", ACCENT);
-  else row(c, 82, "LAST", m.lastAction[0] ? m.lastAction : "--", INK);
-  c.drawFastHLine(8, 118, 224, LINE);
-  c.setTextSize(1);
-  c.setTextColor(DIM);
-  c.setCursor(8, 124);
-  c.print(BOARD_LABEL);
-  c.setCursor(232 - 6 * int(strlen(FIRMWARE_VERSION)), 124);
-  c.print(FIRMWARE_VERSION);
+  hline(c, 8, 18, w - 16, LINE);
+  // Three rows spread over the space between the header rule and the footer rule
+  // (24 units apart from y = 34 on 240x135).
+  const int span = h - 35, pitch = 24 * span / 100, first = 18 + 16 * span / 100;
+  row(c, first, "BLE", bleText(m.ble), m.ble == BleStatus::Ready ? ACCENT : INK);
+  row(c, first + pitch, "WIFI", wifiText(m), m.wifi == WifiStatus::Connected ? ACCENT : INK);
+  if (m.updating) row(c, first + 2 * pitch, "OTA", "UPDATING", ACCENT);
+  else row(c, first + 2 * pitch, "LAST", m.lastAction[0] ? m.lastAction : "--", INK);
+  hline(c, 8, h - 17, w - 16, LINE);
+  label(c, 8, h - 11, BOARD_LABEL, DIM, 1, 0);
+  labelRight(c, w - 8, h - 11, FIRMWARE_VERSION, DIM, 1, 0);
   display.push();
 }
 #endif  // FEATURE_DISPLAY

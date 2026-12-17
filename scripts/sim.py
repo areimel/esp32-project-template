@@ -1,7 +1,8 @@
 """Build env:sim and render every display board's screens to PNG in .pio/sim/.
 
-Usage: python scripts/sim.py [board-id ...]   (default: every board with a display)
+Usage: python scripts/sim.py [--check-baseline] [board-id ...]   (default: every board with a display)
 Exits non-zero unless each expected PNG exists with the board's width and height.
+--check-baseline also requires .pio/sim/sticks3-*.png to equal sim/baseline/*.png byte for byte.
 """
 import os
 import shutil
@@ -40,7 +41,20 @@ def pio_command():
     return str(beside) if beside.exists() else (shutil.which("pio") or "pio")
 
 
+def check_baseline(out):
+    """Count sticks3 PNGs that differ from sim/baseline (240x135 must never change)."""
+    failures = 0
+    for want in sorted((ROOT / "sim/baseline").glob("sticks3-*.png")):
+        got = out / want.name
+        same = got.exists() and got.read_bytes() == want.read_bytes()
+        failures += not same
+        print(f"{'same' if same else 'DIFF'} {want.name} vs sim/baseline")
+    return failures
+
+
 def main(argv):
+    baseline = "--check-baseline" in argv
+    argv = [a for a in argv if a != "--check-baseline"]
     boards = load_boards(ROOT / "boards/boards.yaml")
     wanted = argv or [b for b in boards if display_size(boards[b])]
     out = ROOT / ".pio" / "sim"
@@ -79,6 +93,8 @@ def main(argv):
             failures += not ok
             print(f"{'ok  ' if ok else 'FAIL'} {png.relative_to(ROOT)} {got[0]}x{got[1]}"
                   + ("" if ok else f" (expected {width}x{height})"))
+    if baseline:
+        failures += check_baseline(out)
     return 1 if failures else 0
 
 

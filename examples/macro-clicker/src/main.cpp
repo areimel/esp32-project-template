@@ -26,8 +26,8 @@ BleKeyboard keyboard;
 MacroPlayer player;
 ProfileStore store;
 Controller controller(DEBOUNCE_MS, DOUBLE_CLICK_MS, LONG_PRESS_MS, PROFILE_COUNT);
-Display display;
-Ui ui(display);
+Display disp;  // not `display`: that is the namespace of display::Screen
+Ui ui(disp);
 UiModel shown;
 Every batteryTimer(30000);
 int battery = -1;
@@ -144,15 +144,15 @@ void refreshScreen(uint32_t now) {
 void setup() {
   Serial.begin(115200);  // never wait for a USB serial host
   board::begin(DISPLAY_BRIGHTNESS);
-  display.begin(board::display(), DISPLAY_BRIGHTNESS);
+  disp.begin(board::screen(), DISPLAY_BRIGHTNESS);
   LOG_I("%s %s on %s, profiles=%u", PROJECT_NAME, FIRMWARE_VERSION, BOARD_LABEL, PROFILE_COUNT);
   keyboard.begin(BLE_NAME, KEYSTROKE_MS);
-  display.splash(PROJECT_NAME, FIRMWARE_VERSION);
+  disp.splash(PROJECT_NAME, FIRMWARE_VERSION);
   // Only enter this maintenance action when both buttons are held at boot. No
   // macro input is processed until they are released.
   holdAllButtonsAtBoot(
       kBondHoldMs,
-      [](uint32_t remaining) { display.holdProgress("BLUETOOTH", remaining, remaining == 0); },
+      [](uint32_t remaining) { disp.holdProgress("BLUETOOTH", remaining, remaining == 0); },
       [] {
         keyboard.clearBonds();
         LOG_I("Bluetooth bonds cleared by startup A+B hold");

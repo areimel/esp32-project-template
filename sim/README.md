@@ -10,9 +10,10 @@ panel colours, brightness, refresh or touch.
 It builds `env:sim` once per board that has a display in `boards/boards.yaml`
 (board chosen by `SIM_BOARD`, version fixed to `0.0.0-sim`), runs
 `program <board-id> <w> <h> <round> <mono> <outdir>`, and fails unless every PNG
-has the board's size. `sim/include/M5GFX.h` stands in for the panel (a sprite)
-and `scripts/sim_build.py` drops `M5GFX.cpp` from the stock library.
+has the board's size. `sim/main.cpp` implements `display::Screen` by PNG-encoding the
+canvas (round panels get a mid-grey mask outside the circle), `sim/include/M5GFX.h`
+only supplies `M5Canvas`, and `scripts/sim_build.py` drops `M5GFX.cpp` from the stock library.
+Mono boards show the single splash frame and rate-limited pushes (`Display::tick`).
 
 `sim/baseline/` holds the 240x135 sticks3 PNGs from before the layout refactor;
-compare with `cmp` or `sha256sum`. The display code is fixed at 240x135 for now,
-so other sizes render but are not laid out for them yet.
+`scripts/sim.py --check-baseline` fails unless the sticks3 PNGs still match them byte for byte.
