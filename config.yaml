@@ -12,8 +12,9 @@
 #   ota       enabled; needs wifi.enabled: true and ota_password in secrets.yaml,
 #             otherwise it is left out of the build with a warning
 #   display   enabled, brightness (1-255); ignored on boards without a display
+#   sd        enabled; microSD storage, ignored on boards without an SD slot
 #   gestures  debounce_ms < double_click_ms < long_press_ms
-#   buttons   list, one entry per physical button (extras are dropped with a warning);
+#   buttons   list, one entry per button: physical, or a touch zone on touch boards (extras are dropped with a warning);
 #             each has single / double / long actions: null or a key combo such as
 #             "CMD+SHIFT+4" or { keys: "CTRL+C", label: COPY } (label 1-10 ASCII chars)
 #   schema    optional path to a .py module that adds project-specific sections
@@ -43,6 +44,9 @@ ota:
 display:
   enabled: true
   brightness: 64
+
+sd:
+  enabled: false # set true on boards with an SD slot
 
 gestures:
   debounce_ms: 25

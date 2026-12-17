@@ -14,6 +14,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config.boards import firmware_version, load_boards  # noqa: E402
+from config.board_schema import validate_board  # noqa: E402
 from config.core import ConfigError, Context, load_secrets, load_yaml  # noqa: E402
 from config.sections.buttons import button_count  # noqa: E402
 from firmware_images import (  # noqa: E402
@@ -46,6 +47,18 @@ def default_envs(options, boards):
             if env in boards and opts.get("custom_board", env) == env]
 
 
+def installable(envs, options, boards):
+    """Drop envs whose board sets `installer: false` (built, but not web-installable)."""
+    kept = []
+    for env in envs:
+        board_id = options.get(env, {}).get("custom_board", env)
+        if boards.get(board_id, {}).get("installer", True) is False:
+            print(f"note: skipping {env}: board {board_id} has installer: false")
+        else:
+            kept.append(env)
+    return kept
+
+
 def resolve_boot_app0(core):
     """Find boot_app0.bin in whichever framework package (pioarduino or stock) provides it."""
     for found in sorted(Path(core).glob("packages/framework-arduinoespressif32*/tools/partitions/boot_app0.bin")):
@@ -69,7 +82,7 @@ def board_build(project, env, opts, boards, version, core, allow_secrets=False):
     board_id = opts.get("custom_board", env)
     if board_id not in boards:
         raise ValueError(f"{env}: unknown board {board_id!r}")
-    board = boards[board_id]
+    board = validate_board(board_id, boards[board_id])
     chip = board["chip"]
     config_path = project / opts.get("custom_config", "config.yaml")
     config_bytes = config_path.read_bytes()
@@ -182,6 +195,7 @@ def package(project, output, version=None, commit=None, envs=None, platformio_di
     boards = load_boards(project / "boards/boards.yaml")
     options = env_options if env_options is not None else pio_env_options(project)
     envs = envs or default_envs(options, boards)
+    envs = installable(envs, options, boards)
     if not envs:
         raise ValueError("No board envs to package")
     if version is None:

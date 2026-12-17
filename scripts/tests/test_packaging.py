@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from package_firmware import package  # noqa: E402
 from packaging_support import BOARDS, CHIP_IDS, PackagingCase, synthetic_image  # noqa: E402
 
 
@@ -61,6 +62,24 @@ class PackagingTests(PackagingCase):
             data = (self.output / part["path"]).read_bytes()
             self.assertEqual(part["size"], len(data))
             self.assertEqual(part["sha256"], hashlib.sha256(data).hexdigest())
+
+    def test_installer_false_board_left_out_of_manifests_and_index(self):
+        self.assertIs(BOARDS["x4"]["installer"], False)
+        self.options["x4"] = {}  # no build output: it must be skipped before any build lookup
+        for envs in (None, ["sticks3", "x4"]):
+            index = self.package(envs=envs or ["sticks3", "esp32", "esp32c3", "x4"])
+            self.assertNotIn("x4", [b["id"] for b in index["boards"]])
+            self.assertFalse((self.output / "x4").exists())
+            self.assertNotIn("x4", (self.output / "index.json").read_text())
+            self.assertIn("sticks3", [b["id"] for b in index["boards"]])
+        with self.assertRaisesRegex(ValueError, "No board envs"):
+            self.package(envs=["x4"])
+
+    def test_default_envs_include_installer_false_but_package_skips(self):
+        self.options["x4"] = {}
+        index = package(self.root, self.output, "v1.0.0", "a" * 40, platformio_dir=self.core,
+                        env_options=self.options)
+        self.assertNotIn("x4", [b["id"] for b in index["boards"]])
 
     def test_improv_wait_zero_when_wifi_disabled(self):
         config = dict(self.config, wifi={"enabled": False})

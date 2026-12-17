@@ -57,6 +57,24 @@ class SectionTests(unittest.TestCase):
         self.rejected("gestures", "double_click_ms", 49)
         self.rejected("gestures", "long_press_ms", 99)
 
+    def test_feature_sd_truth_table(self):
+        for board_id in ("sticks3", "cyd2usb", "x4"):
+            for enabled in (False, True):
+                data = copy.deepcopy(self.data)
+                data["sd"] = {"enabled": enabled}
+                _, features = render(data, make_ctx(board_id))
+                self.assertEqual(features["FEATURE_SD"], enabled and board_id != "sticks3", (board_id, enabled))
+        del self.data["sd"]
+        self.assertFalse(render(self.data, make_ctx("cyd2usb"))[1]["FEATURE_SD"])
+
+    def test_sd_rejects_unknown_key(self):
+        self.rejected("sd", "speed", 1)
+
+    def test_display_feature_on_mono_and_round_boards(self):
+        for board_id in ("x4", "stopwatch", "cyd"):
+            self.assertTrue(render(self.data, make_ctx(board_id))[1]["FEATURE_DISPLAY"], board_id)
+        self.assertFalse(render(self.data, make_ctx("esp32"))[1]["FEATURE_DISPLAY"])
+
     def test_gesture_ordering_message_unchanged(self):
         self.data["gestures"] = {"debounce_ms": 100, "double_click_ms": 80, "long_press_ms": 650}
         with self.assertRaises(ConfigError) as caught:
