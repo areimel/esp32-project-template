@@ -38,6 +38,28 @@ DISPLAY = {"width": (int, True), "height": (int, True), "round": (bool, False), 
 # Keys each driver needs, beyond the always-required ones.
 DRIVER_NEEDS = {"lgfx": ("panel", "display"), "m5": ("buttons", "m5_board"),
                 "gpio": ("button_pins",), "xteink": ("panel", "buttons")}
+# What each display driver's C++ reads: panel types it implements and nested keys it needs.
+PANEL_TYPES = {"lgfx": ("ili9341", "st7789"), "xteink": ("ssd1677",)}
+PANEL_NEEDS = {"lgfx": ("width", "height", "backlight", "spi.host"), "xteink": ("busy",)}
+XTEINK_BUTTONS = 7  # BoardXteink.cpp decodes exactly these: two ADC ladders plus the power key
+
+
+def _check_panel(board, path):
+    driver, panel = board["driver"], board.get("panel")
+    if driver not in PANEL_TYPES:
+        return
+    if panel["type"] not in PANEL_TYPES[driver]:
+        raise ConfigError(f"{path}.panel.type", f"driver {driver} supports {list(PANEL_TYPES[driver])}")
+    for dotted in PANEL_NEEDS[driver]:
+        node = panel
+        for key in dotted.split("."):
+            if key not in node:
+                raise ConfigError(f"{path}.panel.{dotted}", f"required by driver {driver}")
+            node = node[key]
+    if driver == "lgfx" and panel["spi"]["host"] not in (2, 3):
+        raise ConfigError(f"{path}.panel.spi.host", "must be 2 or 3")
+    if driver == "xteink" and board["buttons"] != XTEINK_BUTTONS:
+        raise ConfigError(f"{path}.buttons", f"driver xteink has {XTEINK_BUTTONS} buttons")
 
 
 def _kind_ok(value, kind):
@@ -112,6 +134,11 @@ def validate_board(board_id, board):
             raise ConfigError(f"{path}.{key}", f"required by driver {board['driver']}")
     if board["driver"] in ("lgfx", "xteink") and not board["display"]:
         raise ConfigError(f"{path}.display", f"driver {board['driver']} needs a display")
+    _check_panel(board, path)
+    for where, value in ((f"{path}.rotation", board.get("rotation", 0)),
+                         (f"{path}.panel.rotation", (board.get("panel") or {}).get("rotation", 0))):
+        if value not in range(4):
+            raise ConfigError(where, "must be 0, 1, 2 or 3")
     if board.get("touch_zones", 0) < 0:
         raise ConfigError(f"{path}.touch_zones", "must not be negative")
     if board.get("touch_zones", 0) > 0:

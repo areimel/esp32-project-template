@@ -122,8 +122,9 @@ physically small. This is a known limitation.
 
 The default `config.yaml` defines two buttons. On a 1-button board the second
 entry is dropped with a build warning, and the first button is the only input.
-On 1-button boards the hold-at-boot to clear Bluetooth bonds is 5 s instead
-of 3 s ([getting-started.md](getting-started.md#4-use-the-default-app)).
+On 1-button boards, and on boards whose buttons cannot be pressed together
+(CYD touch zones, the X4's button ladders), the hold-at-boot to clear Bluetooth
+bonds is button 0 alone for 5 s instead of both buttons for 3 s ([getting-started.md](getting-started.md#4-use-the-default-app)).
 `display:` is accepted everywhere and ignored on boards without a display.
 
 ## New board families

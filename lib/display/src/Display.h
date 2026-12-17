@@ -30,6 +30,7 @@ class Display {
   // Call from loop(): sends the pending mono frame once the interval has elapsed.
   // No-op on colour screens.
   void tick(uint32_t now);
+  void pushNow() { if (pending_) flush(); }  // send a pending mono frame now, ignoring the rate limit
 
   // Title bar: marker, title, optional status left of the battery readout
   // (battery -1 shows "--"). Draws only; does not clear or push.

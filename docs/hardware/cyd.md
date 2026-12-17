@@ -120,7 +120,7 @@ class CydSt7789 : public lgfx::LGFX_Device {   // 2-USB board
     { auto c = _touch.config();
       c.x_min = 300; c.x_max = 3900; c.y_min = 3900; c.y_max = 300;  // calibrate
       c.pin_int = 36; c.bus_shared = false; c.offset_rotation = 2;
-      c.spi_host = SPI3_HOST; c.freq = 1000000;
+      c.spi_host = SPI3_HOST; c.freq = 1000000;  // the template bit-bangs instead: SD needs SPI3
       c.pin_sclk = 25; c.pin_mosi = 32; c.pin_miso = 39; c.pin_cs = 33;
       _touch.config(c); _panel.setTouch(&_touch); }
     setPanel(&_panel);

@@ -114,7 +114,11 @@ void Ssd1677::refresh(bool fast) {
   mode |= 0x03;                 // and off again afterwards
   command(0x22, {mode});
   command(0x20);
-  waitBusy(fast ? "fast refresh" : "full refresh", kRefreshBusyMs);
+  // A stuck BUSY (wrong controller, loose cable) must not stall every later frame for 30 s.
+  if (!waitBusy(fast ? "fast refresh" : "full refresh", kRefreshBusyMs)) {
+    ready_ = false;
+    LOG_E("epd: refresh timed out; display disabled until restart");
+  }
   railsOn_ = false;
 }
 

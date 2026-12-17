@@ -29,7 +29,7 @@ optional module from always-on code without a guard.
 | `lib/core` | `Log.h` | `LOG_E/W/I/D(fmt, ...)` print `[E]`..`[D]` lines to `Serial`; `LOG_LEVEL` 0-4, default 3 |
 | `lib/core` | `Every.h` | `Every(periodMs)`; `due(now)` is true on the first call, then once per period; wrap-safe, never bursts |
 | `lib/board` | `Board.h` | `board::begin(brightness)`, `update()`, `buttonCount()` (physical buttons plus touch zones), `isPressed(i)`, `batteryPercent()` (-1 if none), `charging()`, `setStatusLed(on)`, `screen()` when `BOARD_HAS_DISPLAY`, `touch()` when `BOARD_HAS_TOUCH` |
-| `lib/board` | `BootHold.h` | `holdAllButtonsAtBoot(holdMs, progress, onHeld)`: true if every button is held for `holdMs`, with the hold starting within `kBootHoldGraceMs` (1000 ms) of the call |
+| `lib/board` | `BootHold.h` | `holdAllButtonsAtBoot(holdMs, progress, onHeld)`: true if the hold buttons (the first `BOARD_HOLD_BUTTONS`: both on a 2-button board, else button 0) are held for `holdMs`, with the hold starting within `kBootHoldGraceMs` (1000 ms) of the call |
 | `lib/input` | `TouchZones.h` | `touchZone(x, width, zones)`: the strip index (0..zones-1) for an x coordinate, or -1; pure, header-only |
 | `lib/input` | `AdcLadder.h` | `adc::decodeLadder(raw, upper, n)`: the button index for a resistor-ladder ADC reading, or `adc::kNoButton`; pure, header-only |
 | `lib/input` | `Gesture.h` | `Gesture(debounce, doubleMs, longMs)`; `update(raw, now)` returns `NONE`, `SINGLE`, `DOUBLE` or `HOLD`; `setAssigned`, `reset`, `cancel`, `pressed`, `holdFired` |
@@ -51,8 +51,8 @@ Notes:
   button. `board::touch()` returns the raw point (`down, x, y`) in screen
   coordinates after rotation and calibration, for apps that want coordinates.
   The CYD calibration values are unverified.
-- `holdAllButtonsAtBoot` waits up to `kBootHoldGraceMs` (1000 ms) for every
-  button to be pressed, so a boot without a hold continues about 1 s later; a
+- `holdAllButtonsAtBoot` waits up to `kBootHoldGraceMs` (1000 ms) for the hold
+  buttons to be pressed, so a boot without a hold continues about 1 s later; a
   board with no buttons returns at once. The grace window exists because the
   GPIO boards' only button is a strapping pin (GPIO 0, or GPIO 9 on the C3):
   held during reset it enters ROM download mode, so it is pressed right after

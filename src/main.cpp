@@ -29,7 +29,7 @@ using AppConfig::ButtonAction;
 
 constexpr uint32_t kLedBlinkMs = 80;
 // 1-button boards need a longer hold so a stray press cannot clear bonds.
-constexpr uint32_t kBondHoldMs = BUTTON_SLOTS >= 2 ? 3000 : 5000;
+constexpr uint32_t kBondHoldMs = BOARD_HOLD_BUTTONS >= 2 ? 3000 : 5000;  // one button: longer hold
 
 struct Button {
   Gesture gesture{AppConfig::DEBOUNCE_MS, AppConfig::DOUBLE_CLICK_MS, AppConfig::LONG_PRESS_MS};
@@ -105,6 +105,10 @@ StatusModel model(bool updating = false) {
 
 void refreshScreen(uint32_t now) {
   static bool drawn = false;
+#if FEATURE_BLE_HID
+  // An e-ink refresh blocks for up to seconds: never start one while a key is down on the host.
+  if (disp.mono() && !keyboard.idle()) return;
+#endif
   disp.tick(now);  // sends a rate-limited e-ink frame once its interval has passed
   const StatusModel next = model();
   const bool idle = !disp.mono() && redrawTimer.due(now);  // e-ink redraws only on change
@@ -124,6 +128,7 @@ void onOtaStart() {
 #endif
 #if FEATURE_DISPLAY
   drawStatus(disp, shown = model(true));
+  disp.pushNow();  // the transfer blocks loop(), so a rate-limited e-ink frame would never show
 #endif
 }
 #endif

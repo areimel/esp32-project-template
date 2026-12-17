@@ -108,7 +108,9 @@ Compile-verified only; pins, panel settings and calibration come from research
 - [ ] Touch orientation and calibration match what is drawn; tune
   `touch.calibration`. Raw coordinates from `board::touch()` look right.
 - [ ] The left and right touch zones act as buttons 0 and 1 for single, double
-  and long press, and the hold-at-boot works with a touch.
+  and long press, and holding the left zone for 5 s at boot clears bonds.
+- [ ] Touch still reads correctly with `sd.enabled: true` and a card mounted (the
+  XPT2046 is bit-banged so the SD card can have the second SPI host).
 - [ ] Backlight turns on and the brightness setting has an effect.
 - [ ] LED: only the red channel (pin 4, active low) is driven; check whether
   the other channels (pins 16, 17) glow.

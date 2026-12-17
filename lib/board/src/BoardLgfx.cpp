@@ -18,9 +18,8 @@ using PanelType = lgfx::Panel_ST7789;
 constexpr uint8_t kDummyReadPixel = 16;
 #endif
 
-// Panel SPI is host 2 or 3 in the table; the XPT2046 takes the other one.
+// Panel SPI is host 2 or 3 in the table. The XPT2046 is bit-banged, leaving the other host to SD.
 constexpr spi_host_device_t kPanelHost = BOARD_PANEL_SPI_HOST == 3 ? SPI3_HOST : SPI2_HOST;
-constexpr spi_host_device_t kTouchHost = BOARD_PANEL_SPI_HOST == 3 ? SPI2_HOST : SPI3_HOST;
 
 class Device : public lgfx::LGFX_Device {
   PanelType panel_;
@@ -87,8 +86,6 @@ class Device : public lgfx::LGFX_Device {
       c.pin_int = BOARD_TOUCH_IRQ;
       c.bus_shared = false;
       c.offset_rotation = 0;  // unverified: the table's calibration order does the flipping
-      c.spi_host = kTouchHost;
-      c.freq = 1000000;
       c.pin_sclk = BOARD_TOUCH_SCK;
       c.pin_mosi = BOARD_TOUCH_MOSI;
       c.pin_miso = BOARD_TOUCH_MISO;

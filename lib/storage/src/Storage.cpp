@@ -15,15 +15,21 @@ namespace {
 constexpr uint32_t kSpiHz = 10000000;
 bool g_mounted = false;
 
-#ifdef BOARD_SD_SHARED_SPI
+#if defined(BOARD_SD_SHARED_SPI) && BOARD_SD_SHARED_SPI
+#define STORAGE_SHARED_BUS 1
 // Card shares the display bus: the board driver already began the global SPI on those pins.
 SPIClass& bus() { return SPI; }
 #else
-// Dedicated bus on its own pins. VSPI is the SPI3 host. The CYD display (LovyanGFX) uses HSPI
-// (SPI2), so the card takes the other host instead of fighting for it.
+#define STORAGE_SHARED_BUS 0
+// Dedicated bus on its own pins. On the classic ESP32 this is VSPI (SPI3): the CYD display
+// (LovyanGFX) owns HSPI (SPI2) and its touch controller is bit-banged, so SPI3 is free.
 SPIClass& bus() {
-  static SPIClass vspi(VSPI);
-  return vspi;
+#if CONFIG_IDF_TARGET_ESP32
+  static SPIClass card(VSPI);
+#else
+  static SPIClass card(FSPI);
+#endif
+  return card;
 }
 #endif
 
@@ -31,7 +37,13 @@ bool okPath(const char* p) { return p && p[0] == '/'; }
 
 // Called after a failed operation: if the card is gone, drop to unmounted with one log line.
 void recheck() {
-  if (g_mounted && SD.cardType() == CARD_NONE) {
+  if (!g_mounted) return;
+  File root = SD.open("/");  // cardType() is cached at mount, so probe the card itself
+  if (root) {
+    root.close();
+    return;
+  }
+  {
     g_mounted = false;
     SD.end();
     LOG_W("SD card removed");
@@ -55,7 +67,7 @@ bool write(const char* path, const char* text, const char* mode) {
 bool begin() {
   if (g_mounted) return true;
 #if defined(BOARD_SD_CS)
-#ifndef BOARD_SD_SHARED_SPI
+#if !STORAGE_SHARED_BUS
   bus().begin(BOARD_SD_SCK, BOARD_SD_MISO, BOARD_SD_MOSI, BOARD_SD_CS);
 #endif
   g_mounted = SD.begin(BOARD_SD_CS, bus(), kSpiHz) && SD.cardType() != CARD_NONE;

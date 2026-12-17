@@ -37,6 +37,13 @@ def _flatten(prefix, value, out):
             out.append((name, int(item)))
 
 
+def hold_buttons(board):
+    """Leading buttons that form the hold-at-boot chord: both on a two-button board, the first
+    alone where the others cannot be pressed together (touch zones, ADC button ladders)."""
+    physical = physical_buttons(board)
+    return 1 if board.get("touch_zones", 0) or physical > 2 else physical
+
+
 def board_defines(board_id, board, features, version):
     """Return ([(name, str)], [(name, value)]) for CPPDEFINES.
 
@@ -49,6 +56,7 @@ def board_defines(board_id, board, features, version):
     plain = [(f"BOARD_DRIVER_{board['driver'].upper()}", 1),
              ("BOARD_BUTTON_COUNT", button_count(board)),
              ("BOARD_PHYSICAL_BUTTONS", physical_buttons(board)), ("BOARD_TOUCH_ZONES", zones),
+             ("BOARD_HOLD_BUTTONS", hold_buttons(board)),
              ("BOARD_HAS_TOUCH", int(bool(board.get("touch"))))]
     if pins:
         plain.append(("BOARD_BUTTON_PINS", "{" + ",".join(map(str, pins)) + "}"))

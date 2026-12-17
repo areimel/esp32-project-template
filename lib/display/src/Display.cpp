@@ -10,7 +10,13 @@
 namespace {
 using namespace Theme;
 using namespace draw;
-constexpr uint32_t kHoldMs = 3000;  // A+B hold before bonds are cleared
+#ifndef BOARD_HOLD_BUTTONS
+#define BOARD_HOLD_BUTTONS 2
+#endif
+constexpr bool kChord = BOARD_HOLD_BUTTONS != 1;       // two-button hold, or button 0 alone
+constexpr uint32_t kHoldMs = kChord ? 3000 : 5000;     // hold before bonds are cleared
+constexpr const char* kKeep = kChord ? "KEEP A+B HELD" : "KEEP HOLDING";
+constexpr const char* kCleared = kChord ? "BONDS CLEARED. RELEASE A+B." : "BONDS CLEARED. RELEASE.";
 constexpr int kSplashSteps = 5;
 
 // Battery body, nub, fill and readout, right-aligned at `right`.
@@ -133,11 +139,11 @@ void Display::holdProgress(const char* action, uint32_t remainingMs, bool done) 
   const int bs = fitSize(buf, w - 28, tall() ? 4 : 3, 1);
   label(canvas_, 14, 26, "RESET", INK, bs, 1);
   label(canvas_, 14, 26 + 8 * bs + 2, buf, INK, bs, 1);
-  const int ss = fitSize("BONDS CLEARED. RELEASE A+B.", w - 28, tall() ? 2 : 1, 1);
+  const int ss = fitSize(kCleared, w - 28, tall() ? 2 : 1, 1);
   if (!done) {
     uint32_t left = remainingMs > kHoldMs ? kHoldMs : remainingMs;
-    if (mono()) snprintf(buf, sizeof buf, "KEEP A+B HELD");
-    else snprintf(buf, sizeof buf, "KEEP A+B HELD %lu", (unsigned long)((left + 999) / 1000));
+    if (mono()) snprintf(buf, sizeof buf, "%s", kKeep);
+    else snprintf(buf, sizeof buf, "%s %lu", kKeep, (unsigned long)((left + 999) / 1000));
     label(canvas_, 14, h - 35 - 8 * ss, buf, ACCENT, ss);
     if (!mono()) {
       frame(canvas_, 14, h - 29, w - 28, 8, LINE);
@@ -145,7 +151,7 @@ void Display::holdProgress(const char* action, uint32_t remainingMs, bool done) 
     }
   } else {
     const int l3 = h - 13 - 8 * ss, l2 = l3 - 12 * ss, l1 = l2 - 14 * ss;
-    label(canvas_, 14, l1, "BONDS CLEARED. RELEASE A+B.", ACCENT, ss);
+    label(canvas_, 14, l1, kCleared, ACCENT, ss);
     label(canvas_, 14, l2, "FORGET DEVICE ON HOST,", INK, ss);
     label(canvas_, 14, l3, "THEN PAIR.", INK, ss);
   }

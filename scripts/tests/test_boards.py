@@ -3,7 +3,7 @@ import unittest
 
 from support import BOARDS, default_config, make_ctx
 from config.board_schema import validate_board
-from config.boards import board_defines, select_board, unused_libs
+from config.boards import board_defines, hold_buttons, select_board, unused_libs
 from config.core import ConfigError
 from config.sections.buttons import button_count, physical_buttons
 from generate_config import render
@@ -83,6 +83,34 @@ class BoardValidationTests(unittest.TestCase):
         self.rejected(board, "m5_board", "sticks3")
 
 
+class DriverSchemaTests(unittest.TestCase):
+    def bad(self, board_id, edit, path):
+        row = copy.deepcopy(BOARDS[board_id])
+        edit(row)
+        with self.assertRaises(ConfigError) as caught:
+            validate_board(board_id, row)
+        self.assertIn(path, str(caught.exception))
+
+    def test_panel_type_must_match_driver(self):
+        self.bad("cyd", lambda r: r["panel"].update(type="ili9488"), "boards.cyd.panel.type")
+        self.bad("x4", lambda r: r["panel"].update(type="st7789"), "boards.x4.panel.type")
+
+    def test_keys_the_drivers_read_are_required(self):
+        self.bad("cyd2usb", lambda r: r["panel"].pop("backlight"), "boards.cyd2usb.panel.backlight")
+        self.bad("cyd2usb", lambda r: r["panel"]["spi"].pop("host"), "boards.cyd2usb.panel.spi.host")
+        self.bad("cyd2usb", lambda r: r["panel"]["spi"].update(host=1), "boards.cyd2usb.panel.spi.host")
+        self.bad("x4", lambda r: r["panel"].pop("busy"), "boards.x4.panel.busy")
+        self.bad("x4", lambda r: r.update(buttons=6), "boards.x4.buttons")
+
+    def test_rotation_range(self):
+        self.bad("sticks3", lambda r: r.update(rotation=4), "boards.sticks3.rotation")
+        self.bad("cyd", lambda r: r["panel"].update(rotation=-1), "boards.cyd.panel.rotation")
+
+    def test_hold_buttons(self):
+        self.assertEqual([hold_buttons(BOARDS[b]) for b in ("sticks3", "esp32", "cyd2usb", "x4", "stopwatch")],
+                         [2, 1, 1, 1, 2])
+
+
 class UnusedLibsTests(unittest.TestCase):
     def test_optional_libs_are_dropped_unless_used(self):
         self.assertEqual(unused_libs(BOARDS["esp32c3"], {}), ["storage", "epd"])
@@ -107,7 +135,7 @@ class BoardDefinesTests(unittest.TestCase):
         d = self.defines("cyd2usb")
         expected = {
             "BOARD_DRIVER_LGFX": 1, "BOARD_BUTTON_COUNT": 2, "BOARD_PHYSICAL_BUTTONS": 0,
-            "BOARD_TOUCH_ZONES": 2, "BOARD_HAS_TOUCH": 1, "BOARD_LED_PIN": 4, "BOARD_LED_RGB": 0,
+            "BOARD_TOUCH_ZONES": 2, "BOARD_HOLD_BUTTONS": 1, "BOARD_HAS_TOUCH": 1, "BOARD_LED_PIN": 4, "BOARD_LED_RGB": 0,
             "BOARD_LED_ACTIVE_LOW": 1, "BOARD_HAS_DISPLAY": 1, "BOARD_DISPLAY_W": 320,
             "BOARD_DISPLAY_H": 240, "BOARD_DISPLAY_ROUND": 0, "BOARD_DISPLAY_MONO": 0,
             "BOARD_HAS_BATTERY": 0, "BOARD_HAS_SD": 1, "BOARD_ROTATION": 1,
@@ -150,7 +178,7 @@ class BoardDefinesTests(unittest.TestCase):
                                    ("FIRMWARE_VERSION", "v1")])
         self.assertEqual(plain, [
             ("BOARD_DRIVER_GPIO", 1), ("BOARD_BUTTON_COUNT", 1), ("BOARD_PHYSICAL_BUTTONS", 1),
-            ("BOARD_TOUCH_ZONES", 0), ("BOARD_HAS_TOUCH", 0), ("BOARD_BUTTON_PINS", "{0}"),
+            ("BOARD_TOUCH_ZONES", 0), ("BOARD_HOLD_BUTTONS", 1), ("BOARD_HAS_TOUCH", 0), ("BOARD_BUTTON_PINS", "{0}"),
             ("BOARD_LED_PIN", 2), ("BOARD_LED_RGB", 0), ("BOARD_LED_ACTIVE_LOW", 0),
             ("BOARD_HAS_DISPLAY", 0), ("BOARD_DISPLAY_W", 0), ("BOARD_DISPLAY_H", 0),
             ("BOARD_DISPLAY_ROUND", 0), ("BOARD_DISPLAY_MONO", 0), ("BOARD_HAS_BATTERY", 0),

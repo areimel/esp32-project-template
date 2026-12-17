@@ -32,7 +32,7 @@ has been exercised on hardware yet; see [../TODO.md](../TODO.md).
 
 After an erase, WiFi must be provisioned again and the host must pair again.
 If Bluetooth will not connect after an update, forget the device on the host and
-pair again; hold every button at boot to clear the device's bonds first (hold
+pair again; use the hold at boot to clear the device's bonds first (hold
 times: [getting-started.md](getting-started.md#4-use-the-default-app)).
 
 ## Browser installer
