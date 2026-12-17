@@ -14,6 +14,9 @@
 #if FEATURE_WIFI
 #include "Net.h"
 #endif
+#if FEATURE_SD
+#include "Storage.h"
+#endif
 #if FEATURE_DISPLAY
 #include "Display.h"
 #include "StatusView.h"
@@ -137,6 +140,9 @@ void setup() {
   Serial.begin(115200);  // never wait for a USB serial host
   board::begin(AppConfig::DISPLAY_BRIGHTNESS);
   LOG_I("%s %s on %s (%u buttons)", AppConfig::PROJECT_NAME, FIRMWARE_VERSION, BOARD_LABEL, board::buttonCount());
+#if FEATURE_SD
+  if (storage::begin()) LOG_I("SD card: %llu MB", storage::totalBytes() / (1024 * 1024));
+#endif
 #if FEATURE_DISPLAY
   disp.begin(board::screen(), AppConfig::DISPLAY_BRIGHTNESS);
   disp.splash(AppConfig::PROJECT_NAME, FIRMWARE_VERSION);
