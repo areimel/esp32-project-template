@@ -66,3 +66,10 @@ def board_defines(board_id, board, features, version):
         _flatten(f"BOARD_{key.upper()}", board.get(key) or {}, plain)
     plain += [(name, int(on)) for name, on in sorted(features.items())]
     return defines, plain
+
+
+def unused_libs(board, features):
+    """Project libraries this build must not link. PlatformIO's dependency finder ignores
+    #if, so an optional module's includes (SD, SPI) would otherwise cost flash on every env."""
+    libs = [] if features.get("FEATURE_SD") else ["storage"]
+    return libs if board["driver"] == "xteink" else libs + ["epd"]

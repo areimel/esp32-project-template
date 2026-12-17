@@ -3,7 +3,7 @@ import unittest
 
 from support import BOARDS, default_config, make_ctx
 from config.board_schema import validate_board
-from config.boards import board_defines, select_board
+from config.boards import board_defines, select_board, unused_libs
 from config.core import ConfigError
 from config.sections.buttons import button_count, physical_buttons
 from generate_config import render
@@ -81,6 +81,14 @@ class BoardValidationTests(unittest.TestCase):
         board = copy.deepcopy(BOARDS["sticks3"])
         board["m5_board"] = "bad name"
         self.rejected(board, "m5_board", "sticks3")
+
+
+class UnusedLibsTests(unittest.TestCase):
+    def test_optional_libs_are_dropped_unless_used(self):
+        self.assertEqual(unused_libs(BOARDS["esp32c3"], {}), ["storage", "epd"])
+        self.assertEqual(unused_libs(BOARDS["cyd2usb"], {"FEATURE_SD": True}), ["epd"])
+        self.assertEqual(unused_libs(BOARDS["x4"], {"FEATURE_SD": False}), ["storage"])
+        self.assertEqual(unused_libs(BOARDS["x4"], {"FEATURE_SD": True}), [])
 
 
 class BoardDefinesTests(unittest.TestCase):
