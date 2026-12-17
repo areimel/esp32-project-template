@@ -6,9 +6,10 @@ Status of every claim is marked **[ran]** (executed on this Linux host on
 
 ## Recommendation
 
-1. **Now: headless software rendering with M5GFX** (`LGFX_Sprite`/`M5Canvas`
-   compiled on the host, no SDL, no window, PNG out). It is dependency-free,
-   deterministic, and works in CI. This is the only option fully proven here.
+1. **Built: headless software rendering with M5GFX** (`LGFX_Sprite`/`M5Canvas`
+   compiled on the host, no SDL, no window, PNG out), as `env:sim` and
+   `scripts/sim.py`. It is dependency-free and works in CI. This is the only
+   option implemented.
 2. **Optional, for humans: the M5GFX SDL backend** for an interactive window
    with keyboard-as-buttons. Needs SDL2 dev headers; **not** tested here.
 3. **Later: Wokwi** (see the last section) for whole-firmware simulation. Needs
@@ -54,7 +55,7 @@ Status of every claim is marked **[ran]** (executed on this Linux host on
   To snapshot-test through `begin()` the display class should take its target
   through a small seam (for example, `begin(lgfx::LovyanGFX& target, ...)`:
   `M5GFX` and any sprite both derive from it). Not done; do not change
-  `Display.h` without a request.
+  `Display.h` without a request. (Later done: `display::Screen` is that seam.)
 - Any resolution or colour depth works as a sprite: 240x135, 320x240, 480x320,
   466x466, 800x480; `setColorDepth(1)` gives 1-bit for e-ink. A round panel has
   no native shape in a sprite: draw the circular mask yourself (fill outside a
@@ -80,81 +81,35 @@ Status of every claim is marked **[ran]** (executed on this Linux host on
 - M5Unified has `examples/PlatformIO_SDL` too [read]; it is the same recipe plus
   `M5Unified` (`M5.begin()` on SDL maps to `M5GFX` autodetect). Not tried.
 
-### Tested recipe (software sprite, PlatformIO)
+### What was built in the template
 
-[ran] Built with `.venv/bin/pio run -e snap` in a scratch project, then
-`./.pio/build/snap/program`, which wrote a valid 240x135 RGB PNG
-(`file`: "PNG image data, 240 x 135, 8-bit/color RGB"). `pio` compiled in
-about 3 s.
+An earlier scratch recipe (a `lgfx_soft` wrapper library with a symlinked
+`src`, then a plain `g++` line) was replaced by a version that adds nothing to the source tree and uses
+the stock `m5stack/M5GFX` package:
 
-`platformio.ini`:
+- `[env:sim]` in `platformio.ini`: `platform = native`, `-DLGFX_LINUX_FB`,
+  `lib_deps = m5stack/M5GFX@0.2.36`, sources `sim/main.cpp` and
+  `src/StatusView.cpp`, with `lib/display` compiled unchanged. It is not a
+  firmware env, and `scripts/list_envs.py` skips it. `SIM_BOARD=<id>` picks the
+  board table row.
+- `scripts/sim_build.py` (a `pre:` script): a build middleware that drops
+  `M5GFX.cpp` from the library (it needs SDL or hardware) and force-includes
+  `sim/include/M5GFX.h`, which supplies only `M5Canvas`.
+- `sim/main.cpp`: implements `display::Screen` by PNG-encoding the canvas
+  (`createPng`), draws the status, splash, hold and fatal screens, and masks
+  the outside of a round panel in grey.
+- `scripts/sim.py`: builds `env:sim` once per board with a display, runs the
+  program and fails unless each PNG has the board's size. `--check-baseline`
+  compares the `sticks3` PNGs to `sim/baseline/` byte for byte.
 
-```ini
-[env:snap]
-platform = native
-framework =
-build_flags = -std=gnu++17 -DLGFX_LINUX_FB
-lib_extra_dirs = libs
-lib_deps = lgfx_soft
-build_src_filter = +<poc.cpp>
-```
+Output goes to `.pio/sim/<board>-<screen>.png`. Round 466x466, 320x240 and 1-bit
+800x480 profiles all render this way. Cross-OS and cross-compiler byte
+stability is **unverified**, so `scripts/check.sh` skips the baseline compare
+when `CI` is set. A snapshot proves layout only: not panel colour order,
+brightness, SPI speed, e-ink refresh or touch. Report those as pending.
 
-`libs/lgfx_soft/library.json`, with `libs/lgfx_soft/src` a symlink (or copy) of
-`.pio/libdeps/sticks3/M5GFX/src`. Reason: M5GFX's own `library.json` would
-compile `M5GFX.cpp`, which fails without SDL (`Panel_sdl` undeclared), so a thin
-wrapper library excludes that one file:
-
-```json
-{"name":"lgfx_soft","version":"0.0.0",
- "build":{"srcFilter":["+<*>","-<M5GFX.cpp>"],"flags":["-DLGFX_LINUX_FB"]}}
-```
-
-`src/poc.cpp`:
-
-```cpp
-#include <M5GFX.h>
-#include <stdio.h>
-int main() {
-  M5Canvas c;
-  c.setColorDepth(16);
-  if (!c.createSprite(240, 135)) return 1;
-  c.fillScreen(0x0000);
-  c.setTextColor(0xFFFF);
-  c.setTextSize(2);
-  c.drawString("Hello ESP32", 10, 10);
-  c.fillRect(10, 60, 100, 20, 0xF800);
-  size_t len = 0;
-  void* png = c.createPng(&len, 0, 0, c.width(), c.height());
-  if (!png) return 1;
-  FILE* f = fopen("out.png", "wb"); fwrite(png, 1, len, f); fclose(f);
-}
-```
-
-Plain `g++` variant that also compiled the project's `Display.cpp`/`Draw.cpp`
-[ran]: compile the 17 `.cpp`/`.c` files under `M5GFX/src` (including
-`lgfx/Fonts/IPA/*.c`, which supplies the `lgfx_font_japan_*` symbols; skip
-`M5GFX.cpp`, `lgfx/v1/platforms/*` and anything with `esp32` in its path under
-`src`), then:
-
-```sh
-g++ -std=gnu++17 -DLGFX_LINUX_FB -DFEATURE_DISPLAY=1 \
-  -I$G/src -Itest/stubs -Ilib/display/src -Ilib/core/src \
-  my_test.cpp lib/display/src/Display.cpp lib/display/src/Draw.cpp obj/*.o
-```
-
-### Adoption sketch (not implemented)
-
-- Add a `native-snap` env (platform native, `lgfx_soft` wrapper under
-  `test/` or `scripts/`) separate from `native`, because the Unity env
-  deliberately has `lib_ignore = display`. Keep `FEATURE_DISPLAY=1` there.
-- A test renders each screen (`header`, `splash`, `holdProgress`, `fatal`,
-  `StatusView`) to PNG, compares to a golden file under `test/golden/`, and
-  updates goldens on request. Byte equality is plausible because output was
-  stable across runs on one host; cross-OS/compiler stability is **unverified**.
-- Each device profile (round 466x466, 320x240, 1-bit 800x480) becomes a size
-  parameter, which gives the new boards a render smoke test with no hardware.
-- A snapshot proves layout only. It does not prove panel colour order,
-  brightness, SPI speed, e-ink refresh, or touch. Report those as pending.
+Not built: the SDL window, golden-file tests for the new boards, QEMU and
+Wokwi. They stay listed in [../../TODO.md](../../TODO.md#template-follow-ups).
 
 ## 2. Espressif QEMU
 

@@ -66,7 +66,9 @@ step names the file to edit and a command that shows it worked.
 
 ## 7. Verify before the first release
 
-- [ ] `bash scripts/check.sh` after building every env.
+- [ ] `bash scripts/check.sh` after building every env. It also renders the
+  display screens; its baseline compares the `sticks3` row, so keep that row
+  or change `scripts/sim.py` and `sim/baseline/` when you remove it.
 - [ ] `cd web && npm ci && npm run check && npm test && npm run build`.
 - [ ] Package locally and open the site:
   `.venv/bin/python scripts/package_firmware.py --output web/public/firmware`

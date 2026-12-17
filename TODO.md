@@ -95,6 +95,68 @@ provisioning, OTA and all other boards remain pending.
 - [ ] Browser install writes the bootloader at 0x1000 and the board boots.
 - [ ] Bluetooth and WiFi coexist stably on the nearly full app partition (see [docs/boards.md](docs/boards.md#memory)).
 
+## CYD boards (`cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`)
+
+Compile-verified only; pins, panel settings and calibration come from research
+([docs/hardware/cyd.md](docs/hardware/cyd.md)). Do the list once per variant.
+
+- [ ] Identify the model from the print on the back (`cydusbc` is a guess at an
+  ESP32-2432S028Rv2) and confirm the panel controller.
+- [ ] Picture orientation is correct (`rotation`, `panel.rotation`).
+- [ ] Colours are correct: adjust `panel.invert` and `panel.bgr` if negative or
+  red and blue are swapped.
+- [ ] Touch orientation and calibration match what is drawn; tune
+  `touch.calibration`. Raw coordinates from `board::touch()` look right.
+- [ ] The left and right touch zones act as buttons 0 and 1 for single, double
+  and long press, and the hold-at-boot works with a touch.
+- [ ] Backlight turns on and the brightness setting has an effect.
+- [ ] LED: only the red channel (pin 4, active low) is driven; check whether
+  the other channels (pins 16, 17) glow.
+- [ ] SD: with `sd.enabled: true`, `storage::begin()` mounts a card and
+  read, write and list work, with the display still drawing.
+- [ ] The 76.8 KB 8-bit canvas allocates next to BLE and WiFi on the classic
+  ESP32, and Bluetooth stays stable.
+- [ ] `cyd2usb`: USB-C reportedly will not power from a C-to-C cable; confirm
+  an A-to-C cable works.
+- [ ] `jc2432w328`: the CST816S touch works with no interrupt pin.
+
+## `stopwatch` (M5Stack StopWatch)
+
+Compile-verified only ([docs/hardware/m5-stopwatch.md](docs/hardware/m5-stopwatch.md)).
+
+- [ ] Record the hardware revision and touch chip (CST820 for v1.0 and v1.0.1;
+  a CST9217 unit is not detected by M5GFX 0.2.36).
+- [ ] M5GFX detects the board first time and after reset; note any retries.
+- [ ] PSRAM is present and the 16-bit canvas is allocated in it.
+- [ ] 466x466 renders correctly inside the round panel; judge the text size
+  (about 8 px tall at scale 1).
+- [ ] BtnA and BtnB map to buttons 0 and 1.
+- [ ] Touch coordinates from `board::touch()` are correct after rotation.
+- [ ] Battery reading and charging indicator are plausible.
+- [ ] BLE is available (M5Stack does not list it) and pairs.
+- [ ] Rotation is right for the case; some v1.0 units have a BAT pad that is
+  really 5 V in, so check before wiring anything.
+
+## `x4` (XTEINK X4)
+
+Compile-verified only ([docs/hardware/xteink-x4.md](docs/hardware/xteink-x4.md)).
+Not in the web installer.
+
+- [ ] BEFORE flashing: check the USB lock status, then take a full 16 MB
+  backup, then flash only the app at `0x10000`. Never use
+  `pio run -e x4 -t upload`, never erase, never touch NVS.
+- [ ] Controller identity: SSD1677 (or a UC8179 unit, which stays blank).
+- [ ] The log shows no BUSY timeouts.
+- [ ] Orientation and polarity (black on white) are correct.
+- [ ] Ghosting is acceptable; tune `kFullEvery` (20).
+- [ ] Raw ADC value per button against the thresholds; all six ladder buttons
+  decode and none sticks.
+- [ ] Power button works, including the power latch and wake.
+- [ ] Battery reading is plausible; USB detect works.
+- [ ] SD works with `sd.enabled: true` while the display shares the bus.
+- [ ] Heap headroom with BLE and WiFi on after the 48 KB canvas.
+- [ ] USB CDC still answers after a reset.
+
 ## `sticks3-macro` (macro clicker example)
 
 - [ ] Physical acceptance list in
@@ -110,7 +172,20 @@ provisioning, OTA and all other boards remain pending.
 ## Known limitations
 
 - Pin assignments for the GPIO boards come from standard layouts and have not
-  been checked against hardware.
+  been checked against hardware. The CYD, StopWatch and X4 values come from
+  research and are likewise unchecked.
 - Release and CI builds have no OTA; OTA exists only for development builds.
 - No OTA rollback.
 - No battery-life measurement exists.
+
+## Template follow-ups
+
+- Interactive SDL sim window (needs `libsdl2-dev`); see
+  [docs/hardware/simulation.md](docs/hardware/simulation.md).
+- Wokwi whole-firmware simulation (needs an account; deferred).
+- Bump to M5GFX and M5Unified 0.3.x for the StopWatch's newer touch chip; build
+  every env, as it changes rotation on every board.
+- Drive the CYD's extra LED channels (needs a board-table key).
+- Larger type on dense round panels such as the 466x466 StopWatch.
+- X4 units with a UC8179 controller.
+- The 3248S035 and ESP32-S3 CYD variants.

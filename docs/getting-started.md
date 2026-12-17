@@ -23,6 +23,7 @@ pioarduino platform (Arduino-ESP32 3.3.x), M5Unified, M5GFX and NimBLE.
 .venv/bin/pio run -e esp32s3     # ESP32-S3 DevKitC-1
 .venv/bin/pio run -e esp32c3     # ESP32-C3 DevKitM-1
 .venv/bin/pio run -e esp32       # classic ESP32 DevKit
+.venv/bin/pio run -e cyd2usb     # also cyd, cydusbc, jc2432w328, stopwatch, x4
 ```
 
 Each build validates `config.yaml`, writes
