@@ -2,10 +2,13 @@
 #if BOARD_DRIVER_M5
 #include <M5Unified.h>
 #include "Log.h"
+#if BOARD_TOUCH_ZONES > 0
+#include "TouchZones.h"
+#endif
 
 namespace {
-// M5GFX autodetect probes the Stick-S3 power chip over I2C and was observed to miss it on
-// some resets, reporting another ESP32-S3-PICO board with the wrong display, button and
+// M5GFX autodetect probes the power chip over I2C. On the Stick-S3 it was observed to miss
+// it on some resets, reporting another ESP32-S3-PICO board with the wrong display, button and
 // power mapping. A restart re-runs the probe; the counter survives it in RTC memory and
 // bounds the retries so a genuinely different board still boots, with a warning.
 constexpr uint32_t kRetryMagic = 0xB0A2D000;
@@ -15,12 +18,12 @@ RTC_NOINIT_ATTR uint32_t detectRetries;
 void checkDetectedBoard() {
   const bool counting = (detectRetries & 0xFFFFFF00) == kRetryMagic;
   const uint32_t tries = counting ? (detectRetries & 0xFF) : 0;
-  if (M5.getBoard() == m5::board_t::board_M5StickS3) {
-    if (tries) LOG_I("Stick-S3 detected after %u restart(s)", unsigned(tries));
+  if (M5.getBoard() == m5::board_t::BOARD_M5_BOARD) {
+    if (tries) LOG_I(BOARD_LABEL " detected after %u restart(s)", unsigned(tries));
     detectRetries = 0;
     return;
   }
-  LOG_W("expected Stick-S3, detected M5 board id %d", int(M5.getBoard()));
+  LOG_W("expected " BOARD_LABEL ", detected M5 board id %d", int(M5.getBoard()));
   if (tries >= kMaxDetectRetries) {
     detectRetries = 0;
     return;
@@ -40,7 +43,7 @@ void begin(uint8_t brightness) {
   cfg.output_power = false;
   M5.begin(cfg);
 #if BOARD_HAS_DISPLAY
-  M5.Display.setRotation(1);
+  M5.Display.setRotation(BOARD_ROTATION);
   M5.Display.setBrightness(brightness);
 #else
   (void)brightness;
@@ -52,10 +55,26 @@ void begin(uint8_t brightness) {
 }
 
 void update() { M5.update(); }
-uint8_t buttonCount() { return 2; }
+uint8_t buttonCount() { return BOARD_BUTTON_COUNT; }
+
+#if BOARD_HAS_TOUCH
+TouchPoint touch() {
+  if (M5.Touch.getCount() == 0) return {false, 0, 0};
+  const auto d = M5.Touch.getDetail(0);
+  return {true, int16_t(d.x), int16_t(d.y)};
+}
+#endif
 
 bool isPressed(uint8_t i) {
-  return i == 0 ? M5.BtnA.isPressed() : i == 1 ? M5.BtnB.isPressed() : false;
+  if (i == 0) return M5.BtnA.isPressed();
+  if (i == 1 && BOARD_PHYSICAL_BUTTONS > 1) return M5.BtnB.isPressed();
+#if BOARD_TOUCH_ZONES > 0
+  if (i >= BOARD_PHYSICAL_BUTTONS && i < BOARD_BUTTON_COUNT) {
+    const TouchPoint t = touch();
+    return t.down && touchZone(t.x, int16_t(M5.Display.width()), BOARD_TOUCH_ZONES) == i - BOARD_PHYSICAL_BUTTONS;
+  }
+#endif
+  return false;
 }
 
 int batteryPercent() {
@@ -64,7 +83,7 @@ int batteryPercent() {
 }
 
 bool charging() { return M5.Power.isCharging() == m5::Power_Class::is_charging; }
-void setStatusLed(bool) {}  // the Stick-S3 has no status LED exposed through this layer
+void setStatusLed(bool) {}  // M5 boards have no status LED exposed through this layer
 
 #if BOARD_HAS_DISPLAY
 display::Screen& screen() {
