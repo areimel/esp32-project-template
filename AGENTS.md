@@ -25,6 +25,8 @@
 | Board capabilities: label, chip, buttons or pins, touch zones, LED, display geometry, panel and touch pins, SD pins, battery, driver, installer flag | `boards/boards.yaml` | `platformio.ini` |
 | Bootloader offset | one map in `scripts/firmware_images.py` (`ESP32` 0x1000, others 0x0) | elsewhere |
 | OTA password, dev WiFi credentials | gitignored `secrets.yaml` | `config.yaml`, tests, fixtures, manifests, `index.json` |
+| Site board copy: families, how to recognise a board, observed status, never-packaged boards | `web/src/content/site.ts` | `index.json` |
+| Simulated status screens shown in the docs and on the site | `docs/hardware/screens/<id>-status.png`, from `scripts/sim.py` | `web/` |
 | Site project copy | `firmware/index.json` (from `config.yaml`), then `web/src/content/site.ts` | duplicated literals |
 
 ## Global constraints
@@ -106,7 +108,9 @@
   outputs, validate images and the NVS-overlap guard, write ESP Web Tools
   manifests and `index.json`.
 - `web/` is the independent Astro site. It reads everything from the packaged
-  `index.json` and `src/content/site.ts`; it does not duplicate `config.yaml`.
+  `index.json`, `src/content/site.ts` and the renders in
+  `docs/hardware/screens/`; it does not duplicate `config.yaml`. The picker
+  preselects no board.
 
 ## examples/macro-clicker
 

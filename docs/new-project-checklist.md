@@ -9,8 +9,12 @@ step names the file to edit and a command that shows it worked.
   `description`, `ble.name` (1-29 UTF-8 bytes) and `wifi.hostname`.
 - [ ] `web/package.json`: change `"name"` from `esp32-starter-site`.
 - [ ] `web/src/content/site.ts`: replace the template copy in `project`,
-  `features`, `steps` and `faq`. With a packaged release the name, tagline and
+  `features`, `steps` and `faq`, and the board copy (`families`, `boardNotes`,
+  `observed`, `lineup`, `manualBoards`). With a packaged release the name, tagline and
   description come from `index.json` instead.
+- [ ] `docs/hardware/screens/`: the website shows these renders, and they contain
+  the project name. After renaming, run `.venv/bin/python scripts/sim.py` and
+  copy the new `.pio/sim/*-status.png` files over them.
 - [ ] `LICENSE`: set the holder and year.
 - [ ] This `README.md` and `docs/`: rewrite the intro for your product; keep the
   parts that describe the template's tooling.
@@ -35,7 +39,8 @@ step names the file to edit and a command that shows it worked.
   `platformio.ini` and rows from `boards/boards.yaml`. CI and release build every
   remaining env (`python scripts/list_envs.py`).
 - [ ] To add one, follow [boards.md](boards.md#add-a-board).
-- [ ] Update the board tables in `README.md` and `docs/boards.md`.
+- [ ] Update the board tables in `README.md` and `docs/boards.md`, and the board
+  copy in `web/src/content/site.ts`.
 
 ## 4. The macro example
 

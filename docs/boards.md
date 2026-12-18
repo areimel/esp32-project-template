@@ -200,7 +200,11 @@ one frame and every 20th frame is a full refresh.
 5. Build it: `.venv/bin/pio run -e <id>`, then `.venv/bin/python
    scripts/sim.py <id>` to see its screens if it has a display. CI and the
    release workflow pick the env up from `scripts/list_envs.py`.
-6. Use [../TODO.md](../TODO.md) to record the physical checks you still owe.
+6. For the website: copy `.pio/sim/<id>-status.png` to `docs/hardware/screens/`
+   (without it the picker shows a text-only card), and add the id to a family,
+   plus a note if it is easily confused with another board, in
+   `web/src/content/site.ts`.
+7. Use [../TODO.md](../TODO.md) to record the physical checks you still owe.
 
 A new `lgfx` panel type may need a panel class in `lib/board/src/` (see
 `Panel_ILI9341.h`); a new controller or button scheme needs a new driver.

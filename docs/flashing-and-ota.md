@@ -86,8 +86,14 @@ Aliases such as `sticks3-macro` (a different env on the `sticks3` board) are not
 packaged by default; use `--env sticks3-macro` to publish one instead of
 `sticks3`. Two envs on the same board cannot be packaged in one run. All
 packaged boards must share one config file, because `index.json` holds a copy
-of the parsed `config.yaml`, so it must contain no secrets. Output: `index.json` (schema version 2) plus a directory
+of the parsed `config.yaml`, so it must contain no secrets. Output: `index.json` (schema version 3) plus a directory
 per board holding the four `.bin` files and `manifest.json`.
+
+Each board in `index.json` also carries the facts the site shows, taken from
+`boards/boards.yaml`: `buttons` (touch zones included), `touchZones`, `touch`,
+`display` (`false` or `{width, height, round, mono}`), `sd` (the board has a
+slot, whether or not the build uses it) and `battery`. The site rejects other
+schema versions, so package again after updating from version 2.
 
 If `web/public/firmware/` is absent, `npm run build` still succeeds and the
 site shows a "No release published yet" state. If it is present, the build
@@ -103,6 +109,14 @@ verifies every part's size and SHA-256 and refuses to build on a mismatch.
 
 Page copy is in `web/src/content/site.ts`; project name, tagline and
 description come from `index.json` when a release is packaged.
+
+The board picker selects nothing until the visitor does, because the installer
+checks only the chip family and cannot tell similar boards apart. `site.ts`
+also holds the picker's families (`families`), how to recognise a board
+(`boardNotes`), what has been observed on hardware (`observed`, kept in step
+with [../TODO.md](../TODO.md)), the hero screens (`lineup`) and boards that are
+never packaged (`manualBoards`). A packaged board named in none of these still
+appears, under "Other boards" and marked untested.
 
 ## XTEINK X4: no web installer
 

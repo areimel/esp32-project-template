@@ -87,7 +87,7 @@ right size. `sim.py` finds `pio` beside its own Python or on `PATH`.
 | Script | Does |
 |---|---|
 | `npm run check` | `astro check`, type and template check |
-| `npm test` | `tsx --test tests/*.test.ts`: index validation, the build guard `check-firmware.ts`, paths and hashes |
+| `npm test` | `tsx --test tests/*.test.ts`: index validation, board facts and grouping, the build guard `check-firmware.ts`, paths and hashes |
 | `npm run build` | Verifies a packaged `public/firmware/` if present, then `astro build` |
 
 ## CI
