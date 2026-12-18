@@ -1,30 +1,14 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { NodeIO } from "@gltf-transform/core";
-import { KHRMeshQuantization } from "@gltf-transform/extensions";
-import { buildModel } from "../scripts/models/build.ts";
 import { parseMesh } from "../scripts/models/mesh.ts";
-import { sha256 } from "../scripts/models/source.ts";
 import { splitComponents } from "../scripts/models/components.ts";
 import { parseModelConfig } from "../scripts/models/config.ts";
 import { assignParts, keepComponents } from "../scripts/models/select.ts";
 import { isBinaryStl, parseStl } from "../scripts/models/stl.ts";
 import { disc, rect } from "../scripts/models/geometry.ts";
 import { makeTransform, placeSoup } from "../scripts/models/transform.ts";
-
-const TRI = [0, 0, 0, 1, 0, 0, 0, 1, 0];
-
-function binaryStl(tris: number[][]): Uint8Array {
-  const buf = new Uint8Array(84 + tris.length * 50);
-  buf.set(new TextEncoder().encode("solid looks-ascii-but-binary"));
-  const v = new DataView(buf.buffer);
-  v.setUint32(80, tris.length, true);
-  tris.forEach((t, i) => t.forEach((n, k) => v.setFloat32(84 + i * 50 + 12 + k * 4, n, true)));
-  return buf;
-}
+import { HEX, SRC, TRI, binaryStl, model } from "./models-fixtures.ts";
 
 test("binary STL parses even when the header starts with solid", () => {
   const buf = binaryStl([TRI, TRI.map((n) => n + 5)]);
@@ -112,12 +96,6 @@ test("front discs face +Z with UVs left to right, back discs face -Z and mirror 
   };
   assert.ok(area(front) > 0 && area(back) < 0);
 });
-
-const HEX = "a".repeat(64);
-const SRC = `  - { path: a.stl, sha256: ${HEX}, licence: MIT, author: me, page: "https://x" }`;
-const model = (o: { sources?: string; extra?: string; parts?: string } = {}) =>
-  `name: T\nsources:\n${o.sources ?? SRC}\nunits: 0.001\norient: { front: +x, up: +y }\nkeep: {}\nparts:\n` +
-  `${o.parts ?? "  - { name: body, material: body, pick: largest }"}\nsmooth: 35\nscreen: { pixels: [10, 10] }\n${o.extra ?? ""}`;
 
 test("sources: exactly one of url and path, names default and are unique", () => {
   const url = `  - { url: "https://h/dir/My%20Case.STL", sha256: ${HEX}, licence: m, author: a, page: p, offset: [1, 2, 3], rotate: [0, 90, 0] }`;
@@ -215,85 +193,16 @@ test("screen, simplify and maxKiB validation", () => {
   assert.throws(() => parseModelConfig(model({ extra: "maxKiB: 0" })), /model\.maxKiB: must be greater than 0/);
 });
 
+test("compress is an optional boolean, true by default", () => {
+  assert.equal(parseModelConfig(model()).compress, true);
+  assert.equal(parseModelConfig(model({ extra: "compress: false" })).compress, false);
+  assert.throws(() => parseModelConfig(model({ extra: "compress: 1" })), /model\.compress: expected true or false/);
+  assert.equal(parseModelConfig(good).compress, true);
+});
+
 test("parseMesh dispatches on the extension and names the supported ones", () => {
   assert.equal(parseMesh(binaryStl([TRI]), "x.STL").length, 9);
   assert.throws(() => parseMesh(new Uint8Array(4), "model.obj"), /unsupported mesh format "\.obj"; supported: \.stl/);
   assert.throws(() => parseMesh(new Uint8Array(4), "noext"), /\(no extension\)/);
 });
 
-function sphere(cx: number, r: number, nu = 32, nv = 20): number[][] {
-  const p = (i: number, j: number) => {
-    const a = (i / nu) * Math.PI * 2, b = (j / nv) * Math.PI;
-    return [cx + r * Math.sin(b) * Math.cos(a), r * Math.cos(b), r * Math.sin(b) * Math.sin(a)];
-  };
-  const out: number[][] = [];
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-    out.push([...p(i, j), ...p(i + 1, j), ...p(i, j + 1)], [...p(i + 1, j), ...p(i + 1, j + 1), ...p(i, j + 1)]);
-  }
-  return out;
-}
-
-/** Write models/t/{model.yaml,<files>} in a temp root and return the root. */
-function fixture(files: Record<string, Uint8Array>, yaml: (sha: Record<string, string>) => string): string {
-  const root = mkdtempSync(join(tmpdir(), "model-test-"));
-  mkdirSync(join(root, "models", "t"), { recursive: true });
-  const sha: Record<string, string> = {};
-  for (const [name, bytes] of Object.entries(files)) {
-    writeFileSync(join(root, "models", "t", name), bytes);
-    sha[name] = sha256(bytes);
-  }
-  writeFileSync(join(root, "models", "t", "model.yaml"), yaml(sha));
-  return root;
-}
-
-const entry = (name: string, sha: string, extra = "") => `  - { path: ${name}, sha256: ${sha}, licence: MIT, author: me, page: "https://x"${extra} }`;
-const RECT = "rects:\n  - { name: pad, material: pad, center: [0, 0, 0], width: 10, height: 6, radius: 1, facing: front, uv: true }";
-const read = (glb: Uint8Array) => new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(glb);
-const prim = async (glb: Uint8Array, name: string) => (await read(glb)).getRoot().listNodes().find((n) => n.getName() === name)!.getMesh()!.listPrimitives()[0];
-const tris = async (glb: Uint8Array, name: string) => {
-  const p = await prim(glb, name);
-  return (p.getIndices()?.getCount() ?? p.getAttribute("POSITION")!.getCount()) / 3;
-};
-
-test("a build assembles two local files with offset and checks sha256", async () => {
-  const files = { "a.stl": binaryStl(sphere(0, 10, 8, 6)), "b.stl": binaryStl(sphere(0, 4, 8, 6)) };
-  const yaml = (s: Record<string, string>) => model({
-    sources: `${entry("a.stl", s["a.stl"])}\n${entry("b.stl", s["b.stl"], ", offset: [30, 0, 0]")}`,
-    parts: "  - { name: body, material: body, pick: largest, file: a }\n  - { name: knob, material: knob, pick: all, file: b }",
-    extra: RECT,
-  });
-  const { glb, report } = await buildModel("t", fixture(files, yaml));
-  assert.deepEqual((await read(glb)).getRoot().listNodes().map((n) => n.getName()), ["body", "knob", "pad"]);
-  assert.ok(report.some((l) => /triangles: \d+ before simplify, \d+ after/.test(l)));
-  const bad = fixture(files, (s) => yaml(s).replace(s["b.stl"], HEX));
-  await assert.rejects(buildModel("t", bad), /source "b": sha256 of .* is [0-9a-f]{64}, config expects a+/);
-  const missing = fixture({ "a.stl": files["a.stl"] }, (s) => model({ sources: entry("nope.stl", s["a.stl"]) }));
-  await assert.rejects(buildModel("t", missing), /source "nope": file not found/);
-});
-
-test("simplify reduces part triangles, keeps normals, and leaves rects intact", async () => {
-  const files = { "a.stl": binaryStl(sphere(0, 10)) };
-  const yaml = (extra: string) => (s: Record<string, string>) => model({ sources: entry("a.stl", s["a.stl"]), extra: `${RECT}\n${extra}` });
-  const plain = (await buildModel("t", fixture(files, yaml("")))).glb;
-  const slim = (await buildModel("t", fixture(files, yaml("simplify: { ratio: 0.25, error: 0.1 }")))).glb;
-  const [slimBody, plainBody] = [await tris(slim, "body"), await tris(plain, "body")];
-  assert.ok(slimBody < plainBody / 2, `${slimBody} vs ${plainBody}`);
-  assert.ok(slim.length < plain.length);
-  for (const n of ["body", "pad"]) assert.ok((await prim(slim, n)).getAttribute("NORMAL"), `${n} has normals`);
-  assert.equal(await tris(slim, "pad"), await tris(plain, "pad"));
-  const pad = await prim(slim, "pad");
-  assert.ok(pad.getAttribute("TEXCOORD_0"));
-  assert.equal(pad.getAttribute("POSITION")!.getCount(), 1 + 4 * 9);
-});
-
-test("maxKiB fails the build when the GLB is larger", async () => {
-  const build = (limit: number) => buildModel("t", fixture({ "a.stl": binaryStl(sphere(0, 10)) }, (s) => model({ sources: entry("a.stl", s["a.stl"]), extra: `maxKiB: ${limit}` })));
-  await assert.rejects(build(1), /GLB is [\d.]+ KiB, over maxKiB 1/);
-  await build(500);
-});
-
-test("builds are deterministic", async () => {
-  const root = fixture({ "a.stl": binaryStl(sphere(0, 10)) }, (s) => model({ sources: entry("a.stl", s["a.stl"]), extra: `simplify: { ratio: 0.5, error: 0.05 }\n${RECT}` }));
-  const [x, y] = [await buildModel("t", root), await buildModel("t", root)];
-  assert.equal(sha256(x.glb), sha256(y.glb));
-});

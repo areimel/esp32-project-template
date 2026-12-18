@@ -41,7 +41,7 @@ errors reported with their path.
 ## Schema at a glance
 
 `name`, `sources`, `units`, `orient {front, up}`, `keep`, `parts`, `discs?`,
-`rects?`, `smooth`, `simplify {ratio, error}?`, `maxKiB?`, `screen {pixels, round?,
+`rects?`, `smooth`, `simplify {ratio, error}?`, `maxKiB?`, `compress?`, `screen {pixels, round?,
 mono?}`. A key marked `?` is optional.
 
 ## Several files and local files
@@ -74,13 +74,20 @@ Stopwatch nodes are `body`, `key-a`, `key-b`, `power`, `screen`, `mask` (opaque
 black under the glass), `glass` and `interior` (a dark back wall behind the
 openings).
 
-## simplify, maxKiB, screen
+## simplify, maxKiB, compress, screen
 
 - `simplify: {ratio, error}` welds each part and simplifies it with meshoptimizer
   (`ratio`: share of vertices to keep, above 0 up to 1; `error`: largest deviation
   as a fraction of the part's size). Creased normals are computed afterwards, so
   hard edges stay hard. Start with `ratio: 0.5, error: 0.001` and check the shape.
 - `maxKiB` fails the build when the GLB is larger. Use it as a budget.
+- `compress: true|false` (default `true`) quantizes the geometry (positions and UVs at
+  14 bits, which is about 0.006 mm on a 100 mm part and under 0.06 px on an 800 px
+  texture) and compresses it with `EXT_meshopt_compression`. Normals are octahedral
+  8-bit, and hard edges stay hard because creased vertices are separate. Node and
+  material names are unchanged; the viewer registers the meshopt decoder. `false`
+  writes plain quantized buffers, which other tools may read more easily. The GLB is
+  still deterministic.
 - `screen: {pixels: [w, h], round?, mono?}` is the display in pixels. The pipeline
   only validates it; the site reads it. Match `boards/boards.yaml`.
 

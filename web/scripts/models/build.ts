@@ -45,7 +45,7 @@ export async function buildModel(id: string, root = WEB): Promise<{ glb: Uint8Ar
     meshes.push({ name: r.name, material: r.material, ...rect(c[0], c[1], c[2], r.width * cfg.units, r.height * cfg.units, r.radius * cfg.units, r.segments, r.facing, r.uv) });
   }
   const generated = meshes.slice(partCount).reduce((n, m) => n + triangleCount(m), 0);
-  const glb = await buildGlb(meshes);
+  const glb = await buildGlb(meshes, cfg.compress);
   const kib = glb.length / 1024;
   if (cfg.maxKiB !== undefined && kib > cfg.maxKiB) {
     throw new Error(`${id}: GLB is ${kib.toFixed(1)} KiB, over maxKiB ${cfg.maxKiB}. Raise maxKiB, or lower simplify.ratio or raise simplify.error.`);
@@ -55,6 +55,7 @@ export async function buildModel(id: string, root = WEB): Promise<{ glb: Uint8Ar
   const report = [`${id}: ${cfg.name}`, `  components in files: ${all.length}, kept: ${kept.length}, parts: ${partCount}`];
   named.forEach(({ part, component }, i) => report.push(`  ${part.name}: ${before[i]} triangles${cfg.simplify ? ` -> ${triangleCount(meshes[i])}` : ""}${component.index < 0 ? " (merged)" : ""}`));
   report.push(`  triangles: ${sum(before) + generated} before simplify, ${after + generated} after (${generated} generated)`);
+  report.push(`  compress: ${cfg.compress ? "meshopt" : "off"}`);
   report.push(`  size: ${kib.toFixed(1)} KiB${cfg.maxKiB !== undefined ? ` (limit ${cfg.maxKiB})` : ""}`);
   return { glb, report };
 }

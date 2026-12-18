@@ -1,7 +1,8 @@
 // Build the glTF document (named nodes, one material per slot) and run the optimising passes.
 import { Document, NodeIO, type Material } from "@gltf-transform/core";
-import { KHRMeshQuantization } from "@gltf-transform/extensions";
-import { dedup, prune, quantize, weld } from "@gltf-transform/functions";
+import { EXTMeshoptCompression, KHRMeshQuantization } from "@gltf-transform/extensions";
+import { dedup, meshopt, prune, quantize, weld } from "@gltf-transform/functions";
+import { MeshoptEncoder } from "meshoptimizer";
 
 export interface OutMesh {
   name: string;
@@ -20,7 +21,12 @@ const BASE: Record<string, [number, number, number, number]> = {
   "key-a": [0.9, 0.75, 0.1, 1], "key-b": [0.1, 0.35, 0.85, 1], power: [0.85, 0.12, 0.1, 1],
 };
 
-export async function buildGlb(meshes: OutMesh[]): Promise<Uint8Array> {
+// Quantization bits. Positions: 14 bits over a 100 mm part is a 0.006 mm step. UVs: 14 bits is
+// under 0.06 px on an 800 px texture, so generated screens do not shift.
+const BITS = { quantizePosition: 14, quantizeTexcoord: 14 };
+
+/** `compress`: quantize and meshopt-compress the geometry (EXT_meshopt_compression); else plain quantization. */
+export async function buildGlb(meshes: OutMesh[], compress = true): Promise<Uint8Array> {
   const doc = new Document();
   const buffer = doc.createBuffer();
   const scene = doc.createScene("device");
@@ -39,6 +45,15 @@ export async function buildGlb(meshes: OutMesh[]): Promise<Uint8Array> {
     const mesh = doc.createMesh(m.name).addPrimitive(prim);
     scene.addChild(doc.createNode(m.name).setMesh(mesh));
   }
-  await doc.transform(weld(), dedup({ keepUniqueNames: true }), prune({ keepAttributes: true }), quantize());
-  return new NodeIO().registerExtensions([KHRMeshQuantization]).writeBinary(doc);
+  await doc.transform(weld(), dedup({ keepUniqueNames: true }), prune({ keepAttributes: true }));
+  if (!compress) {
+    await doc.transform(quantize({ ...BITS, quantizeNormal: 10 }));
+    return new NodeIO().registerExtensions([KHRMeshQuantization]).writeBinary(doc);
+  }
+  await MeshoptEncoder.ready;
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "high", ...BITS }));
+  return new NodeIO()
+    .registerExtensions([KHRMeshQuantization, EXTMeshoptCompression])
+    .registerDependencies({ "meshopt.encoder": MeshoptEncoder })
+    .writeBinary(doc);
 }

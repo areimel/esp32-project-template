@@ -100,6 +100,11 @@ smooth: 35
 # Optional: the build fails when the GLB is larger than this many KiB.
 # maxKiB: 400
 
+# Optional: quantize and meshopt-compress the geometry (KHR_mesh_quantization plus
+# EXT_meshopt_compression; the viewer decodes it). true by default; false writes plain
+# quantized buffers. Positions use 14 bits and UVs 14 bits; node and material names are kept.
+# compress: true
+
 # The device's display in pixels. Only validated here; other tools read it. round and mono
 # are optional (false by default). Matches boards/boards.yaml.
 screen: { pixels: [466, 466], round: true }

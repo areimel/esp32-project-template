@@ -7,6 +7,7 @@ import {
   type Mesh,
   Vector3,
 } from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { MaterialSet } from "./materials";
 
@@ -16,7 +17,7 @@ const loads = new Map<string, Promise<Group>>();
 export function loadModel(url: string): Promise<Group> {
   let load = loads.get(url);
   if (!load) {
-    load = new GLTFLoader().loadAsync(url).then((gltf) => gltf.scene);
+    load = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then((gltf) => gltf.scene);
     load.catch(() => loads.delete(url));
     loads.set(url, load);
   }

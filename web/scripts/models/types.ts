@@ -37,5 +37,7 @@ export interface ModelConfig {
   smooth: number;
   simplify?: { ratio: number; error: number };
   maxKiB?: number;
+  /** Quantize and meshopt-compress the GLB. True by default. */
+  compress: boolean;
   screen: { pixels: [number, number]; round: boolean; mono: boolean };
 }

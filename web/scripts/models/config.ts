@@ -3,7 +3,7 @@ import { parse } from "yaml";
 import { discs, rects, screen, simplifyOptions } from "./config-shapes.ts";
 import { sources } from "./config-sources.ts";
 import type { Axis, ModelConfig, Part, Pick, Range } from "./types.ts";
-import { list, need, num, obj, opt, pos, str } from "./validate.ts";
+import { bool, list, need, num, obj, opt, pos, str } from "./validate.ts";
 
 export type * from "./types.ts";
 
@@ -36,7 +36,7 @@ function part(v: unknown, q: string): Part {
 }
 
 export function parseModelConfig(text: string): ModelConfig {
-  const keys = ["name", "sources", "units", "orient", "keep", "parts", "discs", "rects", "smooth", "simplify", "maxKiB", "screen"];
+  const keys = ["name", "sources", "units", "orient", "keep", "parts", "discs", "rects", "smooth", "simplify", "maxKiB", "compress", "screen"];
   const o = obj(parse(text), "model", keys);
   const src = need(o, "sources", "model", sources);
   const orient = need(o, "orient", "model", (v, p) => {
@@ -67,6 +67,7 @@ export function parseModelConfig(text: string): ModelConfig {
   return {
     name: need(o, "name", "model", str), sources: src, units: need(o, "units", "model", pos), orient, keep, parts,
     discs: d, rects: r, smooth, screen: need(o, "screen", "model", screen),
+    compress: opt(o, "compress", "model", bool, true),
     ...("simplify" in o ? { simplify: need(o, "simplify", "model", simplifyOptions) } : {}),
     ...("maxKiB" in o ? { maxKiB: need(o, "maxKiB", "model", pos) } : {}),
   };
