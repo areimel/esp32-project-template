@@ -21,7 +21,7 @@ export const stopwatch: DeviceLook = {
   },
   glassSlots: ["glass"],
   views: {
-    hero: { note: "Three-quarter view that turns the left edge toward the camera (keys A and power), a little from above.", yaw: 26, pitch: 9, distance: 0.15 },
+    hero: { note: "Three-quarter view that turns the left edge toward the camera (keys A and power), a little from above.", yaw: 26, pitch: 9, distance: 0.165 },
     front: { note: "Straight on, for reading the screen.", yaw: 0, pitch: 0, distance: 0.14 },
     side: { note: "From the right, to see the keys on the edge.", yaw: 72, pitch: 6, distance: 0.15 },
     back: { note: "From behind.", yaw: 180, pitch: 6, distance: 0.15 },

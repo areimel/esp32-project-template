@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { splitLineup } from "../src/lib/lineup";
+import { shadowLine, splitLineup } from "../src/lib/lineup";
 
 const entries = ["a", "b", "c", "d", "e"].map((id) => ({ id, label: id }));
 const ids = (list: { id: string }[]) => list.map((e) => e.id);
@@ -27,4 +27,10 @@ test("an opt-out flag and a missing render are honoured", () => {
 
 test("no 3D devices registered: everything is flat", () => {
   assert.deepEqual(ids(splitLineup(entries, () => false, yes).live), []);
+});
+
+test("shadowLine puts a deeper shadow lower and a nearer camera lower", () => {
+  assert.ok(shadowLine(-0.03, 0.15, 28) > shadowLine(-0.01, 0.15, 28));
+  assert.ok(shadowLine(-0.03, 0.1, 28) > shadowLine(-0.03, 0.15, 28));
+  assert.ok(Math.abs(shadowLine(-0.0374, 0.15, 28) - 1) < 0.01);
 });

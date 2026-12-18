@@ -28,3 +28,12 @@ export function splitLineup(
   }
   return { live, flat };
 }
+
+/**
+ * How far below the centre of a viewer box a device's contact shadow lands, as a
+ * fraction of half the box height (0 = middle, 1 = bottom edge). The camera sits at
+ * `distance` on the axis and looks at the origin; `shadowY` is negative below it.
+ */
+export function shadowLine(shadowY: number, distance: number, fovDegrees: number): number {
+  return -shadowY / distance / Math.tan((fovDegrees / 2) * (Math.PI / 180));
+}

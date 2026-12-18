@@ -21,10 +21,12 @@ interface Props {
   screen?: ImageMetadata | string;
   view?: ViewName;
   size?: "hero" | "small";
+  /** Box width / height; defaults to the device's own aspect. */
+  aspect?: number;
   /** What the screen shows, spoken as part of the model's description. */
   alt?: string;
 }
-const { device, screen = screenFor(device), view = "hero", size = "hero", alt } = Astro.props;
+const { device, screen = screenFor(device), view = "hero", size = "hero", alt, aspect } = Astro.props;
 const look = deviceFor(device);
 const screenUrl = typeof screen === "string" ? screen : screen?.src;
 const label = look.label(alt ?? (screenUrl ? "its simulated status screen" : undefined));
@@ -32,7 +34,7 @@ const label = look.label(alt ?? (screenUrl ? "its simulated status screen" : und
 
 <div
   class:list={["device3d", `device3d-${size}`]}
-  style={`--device3d-aspect:${look.aspect}`}
+  style={`--device3d-aspect:${aspect ?? look.aspect}`}
   data-device3d
   data-state="loading"
   data-device={device}

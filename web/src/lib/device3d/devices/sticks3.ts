@@ -26,7 +26,7 @@ export const sticks3: DeviceLook = {
   },
   glassSlots: ["glass"],
   views: {
-    hero: { note: "Three-quarter view from the front left and a little above.", yaw: 26, pitch: 9, distance: 0.15 },
+    hero: { note: "Three-quarter view from the front left and a little above.", yaw: 26, pitch: 9, distance: 0.135 },
     front: { note: "Straight on, for reading the screen.", yaw: 0, pitch: 0, distance: 0.14 },
     side: { note: "From the right, to see the thickness and the open end.", yaw: 72, pitch: 6, distance: 0.15 },
     back: { note: "From behind.", yaw: 180, pitch: 6, distance: 0.15 },

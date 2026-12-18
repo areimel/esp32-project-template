@@ -40,7 +40,7 @@ export const site = {
   ] as LineupEntry[],
   lineupNote:
     "One status screen, laid out for each panel. The screens are simulated renders, not photos.",
-  /** Added to the caption when the line-up has 3D devices. */
+  /** Added to the caption when the line-up has 3D devices; shown only once a viewer is ready. */
   lineupModelNote:
     "The 3D shells are M5Stack's published models; drag one to turn it.",
   /** Added to the caption when two or more flat screens share a scale. */

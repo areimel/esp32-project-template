@@ -1,10 +1,11 @@
 ---
-/* Classes: hero, eyebrow, muted, lineup, lineup-live, lineup-flat, lineup-item, board-meta */
+/* Classes: hero, eyebrow, muted, lineup, lineup-main, lineup-live, lineup-flat, lineup-models, lineup-item, board-meta */
 import Device3D from "./Device3D.astro";
 import DeviceScreen from "./DeviceScreen.astro";
 import { site } from "../content/site";
 import { devices } from "../lib/device3d/devices";
-import { splitLineup } from "../lib/lineup";
+import { camera } from "../lib/device3d/look";
+import { shadowLine, splitLineup } from "../lib/lineup";
 import { screenFor } from "../lib/screens";
 interface Props {
   name: string;
@@ -15,13 +16,13 @@ interface Props {
 const { name, tagline, description, version } = Astro.props;
 const { live, flat } = splitLineup(site.lineup, (id) => id in devices, (id) => !!screenFor(id));
 const flatWidth = flat.reduce((sum, { id }) => sum + (screenFor(id)?.width ?? 0), 0);
-const note = [
-  site.lineupNote,
-  live.length > 0 && site.lineupModelNote,
-  flat.length > 1 && site.lineupFlatNote,
-]
-  .filter(Boolean)
-  .join(" ");
+// Where each device's contact shadow lands in its box; the deepest sets the shared baseline.
+const lines = live.map(({ id }) => {
+  const { shadow, views } = devices[id];
+  return shadowLine(shadow.y, views.hero.distance, camera.fov);
+});
+const baseline = Math.max(0, ...lines);
+const note = [site.lineupNote, flat.length > 1 && site.lineupFlatNote].filter(Boolean).join(" ");
 ---
 
 <section class="hero" aria-labelledby="page-title">
@@ -33,11 +34,12 @@ const note = [
 {
   live.length + flat.length > 0 && (
     <figure class="lineup">
+      <div class="lineup-main">
       {live.length > 0 && (
         <div class="lineup-live">
-          {live.map(({ id, label }) => (
-            <div class="lineup-item">
-              <Device3D device={id} alt={`its simulated status screen`} />
+          {live.map(({ id, label }, i) => (
+            <div class="lineup-item" style={`--line:${lines[i]};--baseline:${baseline}`}>
+              <Device3D device={id} aspect={1.35} />
               <span class="board-meta">{label}</span>
             </div>
           ))}
@@ -53,7 +55,11 @@ const note = [
           ))}
         </div>
       )}
-      <figcaption class="muted">{note}</figcaption>
+      </div>
+      <figcaption class="muted">
+        {note}{" "}
+        {live.length > 0 && <span class="lineup-models">{site.lineupModelNote}</span>}
+      </figcaption>
     </figure>
   )
 }

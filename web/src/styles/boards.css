@@ -14,52 +14,80 @@
   height: 100%;
 }
 
-/* The hero line-up: 3D devices first, one group of two, then flat screens.
-   Flat screens are --w pixels times one --px, so their relative sizes are real. */
+/* The hero line-up: 3D devices and flat screens on one row where there is room,
+   all on the heading's left edge. Flat screens are --w pixels times one --px, so
+   their relative sizes are real. */
 .lineup {
   container-type: inline-size;
   display: grid;
-  gap: var(--space-5);
-  margin: 0 0 var(--space-6);
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+  --live: 22.5rem;
+}
+.lineup-main {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  align-items: end;
 }
 .lineup-live,
 .lineup-flat {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  justify-content: center;
-  gap: var(--space-4) var(--space-5);
+  gap: var(--space-4);
 }
-.lineup-live .lineup-item {
-  justify-items: stretch;
-  flex: 1 1 18rem;
-  max-width: 24rem;
-}
-.lineup-live .device3d {
-  --device3d-size: 100%;
-  width: 100%;
+.lineup-live {
+  gap: var(--space-2) var(--space-4);
 }
 .lineup-item {
   display: grid;
   gap: var(--space-2);
-  justify-items: center;
+  justify-items: start;
 }
-.lineup-item .board-meta {
-  text-align: center;
+.lineup-live .lineup-item {
+  flex: 0 1 var(--live);
+  min-width: 0;
+}
+/* The deepest contact shadow sets the baseline; the others drop to meet it. */
+.lineup-live .device3d {
+  --device3d-size: 100%;
+  width: 100%;
+  margin: 0;
+  translate: 0 calc((var(--baseline) - var(--line)) * 50%);
 }
 .lineup-flat {
-  --px: min(0.4px, calc((100cqw - var(--space-5)) / var(--total)));
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
+  --px: min(0.28px, calc((100cqw - var(--space-5)) / var(--total)));
 }
 .lineup-flat .device-screen {
   width: calc(var(--w) * var(--px));
 }
 .lineup figcaption {
   max-width: 48rem;
-  margin-inline: auto;
   font-size: var(--text-sm);
-  text-align: center;
+}
+/* Only true once a viewer has drawn; hidden, not removed, so the caption does not reflow. */
+.lineup-models {
+  visibility: hidden;
+}
+.lineup:has([data-state="ready"]) .lineup-models {
+  visibility: visible;
+}
+@container (min-width: 60rem) {
+  .lineup-main {
+    grid-template-columns: calc(2 * var(--live) + var(--space-4)) 1fr;
+  }
+  .lineup-flat {
+    --px: min(0.28px, calc((100cqw - 2 * var(--live) - var(--space-4) - var(--space-6) - var(--space-4)) / var(--total)));
+  }
+}
+@container (max-width: 40rem) {
+  .lineup-live .lineup-item {
+    flex-basis: 100%;
+  }
+  /* Stacked, there is no shared baseline to meet. */
+  .lineup-live .device3d {
+    translate: none;
+  }
 }
 
 board-picker {
