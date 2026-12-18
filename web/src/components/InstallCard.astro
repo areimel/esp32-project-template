@@ -1,6 +1,6 @@
 ---
 /* Classes: panel, panel-head, panel-tag, kv, kv-label, kv-value, board-meta, btn, btn-primary, note, muted */
-import { boardSummary, withBase, type Board } from "../lib/project";
+import { boardSpecs, withBase, type Board } from "../lib/project";
 import { site } from "../content/site";
 import Panel from "./Panel.astro";
 import KeyValue from "./KeyValue.astro";
@@ -15,7 +15,7 @@ const manifest = withBase(`firmware/${board.manifest}`);
 
 <div id={`install-${board.id}`} data-install-for={board.id} hidden={hidden}>
   <Panel tag="Install" title={board.label}>
-    <p class="board-meta">{boardSummary(board)}</p>
+    <p class="board-meta">{boardSpecs(board).join(", ")}</p>
     <KeyValue
       items={[
         { label: "Version", value: version },

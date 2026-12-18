@@ -24,7 +24,7 @@ from firmware_images import (  # noqa: E402
 from generate_config import render  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 IMPROV_WAIT_SECONDS = 15
 
 
@@ -77,6 +77,17 @@ def secret_reasons(secrets, features):
     return reasons
 
 
+def board_facts(board):
+    """What the site shows about a board. `sd` means the board has a slot, not that the build uses it."""
+    display = board["display"]
+    if display:
+        display = {"width": display["width"], "height": display["height"],
+                   "round": bool(display.get("round")), "mono": bool(display.get("mono"))}
+    return {"label": board["label"], "chip": board["chip"], "buttons": button_count(board),
+            "touchZones": board.get("touch_zones", 0), "touch": bool(board.get("touch")),
+            "display": display, "sd": bool(board.get("sd")), "battery": bool(board["battery"])}
+
+
 def board_build(project, env, opts, boards, version, core, allow_secrets=False):
     """Validate one env's build; returns (board record, config, config bytes, {file: bytes})."""
     board_id = opts.get("custom_board", env)
@@ -127,9 +138,7 @@ def board_build(project, env, opts, boards, version, core, allow_secrets=False):
                 "new_install_improv_wait_time": IMPROV_WAIT_SECONDS if wifi else 0,
                 "builds": [{"chipFamily": chip,
                             "parts": [{"path": n, "offset": offsets[n]} for n in offsets]}]}
-    record = {"id": board_id, "label": board["label"], "chip": chip,
-              "buttons": button_count(board),
-              "display": bool(board.get("display")), "battery": bool(board.get("battery")),
+    record = {"id": board_id, **board_facts(board),
               "features": sorted(k[8:].lower() for k, on in features.items() if on),
               "manifest": f"{env}/manifest.json",
               "parts": [{"path": f"{env}/{n}", "offset": offsets[n], "size": len(blobs[n]),

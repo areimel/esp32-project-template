@@ -1,7 +1,7 @@
 ---
 /* Classes: board-grid, board-card, board-meta, btn, btn-primary, btn-ghost */
 import Section from "./Section.astro";
-import { boardSummary, type Board } from "../lib/project";
+import { boardSpecs, type Board } from "../lib/project";
 interface Props {
   boards: Board[];
 }
@@ -14,7 +14,7 @@ const { boards } = Astro.props;
       boards.map((board, i) => (
         <article class="board-card">
           <h3>{board.label}</h3>
-          <p class="board-meta">{boardSummary(board)}</p>
+          <p class="board-meta">{boardSpecs(board).join(", ")}</p>
           <button
             type="button"
             class={i === 0 ? "btn btn-primary" : "btn btn-ghost"}

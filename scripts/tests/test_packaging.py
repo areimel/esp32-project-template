@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from package_firmware import package  # noqa: E402
+from package_firmware import board_facts, package  # noqa: E402
 from packaging_support import BOARDS, CHIP_IDS, PackagingCase, synthetic_image  # noqa: E402
 
 
@@ -51,7 +51,7 @@ class PackagingTests(PackagingCase):
         self.assertEqual(manifest["new_install_improv_wait_time"], 15)
         self.assertEqual(manifest["builds"][0]["parts"][0], {"path": "bootloader.bin", "offset": 0})
         self.assertEqual(index, json.loads((self.output / "index.json").read_text()))
-        self.assertEqual(index["schemaVersion"], 2)
+        self.assertEqual(index["schemaVersion"], 3)
         sticks = self.board(index, "sticks3")
         self.assertEqual(sticks["manifest"], "sticks3/manifest.json")
         self.assertEqual(sticks["buttons"], 2)
@@ -62,6 +62,18 @@ class PackagingTests(PackagingCase):
             data = (self.output / part["path"]).read_bytes()
             self.assertEqual(part["size"], len(data))
             self.assertEqual(part["sha256"], hashlib.sha256(data).hexdigest())
+
+    def test_index_carries_board_facts(self):
+        index = self.package()
+        self.assertEqual(self.board(index, "sticks3")["display"],
+                         {"width": 240, "height": 135, "round": False, "mono": False})
+        self.assertIs(self.board(index, "esp32")["display"], False)
+        cyd, watch, x4 = (board_facts(BOARDS[b]) for b in ("cyd", "stopwatch", "x4"))
+        self.assertEqual((cyd["buttons"], cyd["touchZones"], cyd["touch"], cyd["sd"]), (2, 2, True, True))
+        self.assertEqual((watch["buttons"], watch["touchZones"], watch["touch"], watch["sd"]),
+                         (2, 0, True, False))
+        self.assertIs(watch["display"]["round"], True)
+        self.assertIs(x4["display"]["mono"], True)
 
     def test_installer_false_board_left_out_of_manifests_and_index(self):
         self.assertIs(BOARDS["x4"]["installer"], False)
