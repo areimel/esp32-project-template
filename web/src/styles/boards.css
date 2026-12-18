@@ -14,35 +14,79 @@
   height: 100%;
 }
 
-/* Every screen is --w pixels times one --px, so their relative sizes are real.
-   1826 and 1026 are the line-up's total panel widths with and without the X4. */
+/* The hero line-up: 3D devices and flat screens on one row where there is room,
+   all on the heading's left edge. Flat screens are --w pixels times one --px, so
+   their relative sizes are real. */
 .lineup {
   container-type: inline-size;
   display: grid;
   gap: var(--space-4);
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--space-5);
+  --live: 22.5rem;
 }
-.lineup-row {
-  --px: calc((100cqw - 3 * var(--space-4)) / 1826);
+.lineup-main {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  align-items: end;
+}
+.lineup-live,
+.lineup-flat {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: var(--space-4);
 }
+.lineup-live {
+  gap: var(--space-2) var(--space-4);
+}
 .lineup-item {
   display: grid;
   gap: var(--space-2);
+  justify-items: start;
 }
-.lineup-item .device-screen {
+.lineup-live .lineup-item {
+  flex: 0 1 var(--live);
+  min-width: 0;
+}
+/* The deepest contact shadow sets the baseline; the others drop to meet it. */
+.lineup-live .device3d {
+  --device3d-size: 100%;
+  width: 100%;
+  margin: 0;
+  translate: 0 calc((var(--baseline) - var(--line)) * 50%);
+}
+.lineup-flat {
+  --px: min(0.28px, calc((100cqw - var(--space-5)) / var(--total)));
+}
+.lineup-flat .device-screen {
   width: calc(var(--w) * var(--px));
 }
 .lineup figcaption {
   max-width: 48rem;
   font-size: var(--text-sm);
 }
-@container (max-width: 640px) {
-  .lineup-row {
-    --px: calc((100cqw - 2 * var(--space-4) - 1px) / 1026);
+/* Only true once a viewer has drawn; hidden, not removed, so the caption does not reflow. */
+.lineup-models {
+  visibility: hidden;
+}
+.lineup:has([data-state="ready"]) .lineup-models {
+  visibility: visible;
+}
+@container (min-width: 60rem) {
+  .lineup-main {
+    grid-template-columns: calc(2 * var(--live) + var(--space-4)) 1fr;
+  }
+  .lineup-flat {
+    --px: min(0.28px, calc((100cqw - 2 * var(--live) - var(--space-4) - var(--space-6) - var(--space-4)) / var(--total)));
+  }
+}
+@container (max-width: 40rem) {
+  .lineup-live .lineup-item {
+    flex-basis: 100%;
+  }
+  /* Stacked, there is no shared baseline to meet. */
+  .lineup-live .device3d {
+    translate: none;
   }
 }
 

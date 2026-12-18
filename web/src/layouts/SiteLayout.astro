@@ -6,8 +6,10 @@ import "../styles/index.css";
 interface Props {
   name: string;
   description: string;
+  /** Ask search engines to skip the page (internal pages). */
+  noindex?: boolean;
 }
-const { name, description } = Astro.props;
+const { name, description, noindex = false } = Astro.props;
 const home = withBase("");
 ---
 
@@ -17,6 +19,7 @@ const home = withBase("");
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <!-- Literals: CSS variables cannot be used in meta tags; keep in step with --bg in tokens.css. -->
     <meta name="theme-color" content="#f6f2e8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141310" media="(prefers-color-scheme: dark)" />

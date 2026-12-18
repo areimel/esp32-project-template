@@ -43,3 +43,6 @@ platformio_override.ini
 # Local tool state
 .claude/
 .playwright-mcp/
+
+# STL downloads for the 3D model pipeline (web/models/README.md)
+web/models/.cache/

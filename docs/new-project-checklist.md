@@ -16,6 +16,13 @@ step names the file to edit and a command that shows it worked.
   the project name. After renaming, run `.venv/bin/python scripts/sim.py` and
   copy the new `.pio/sim/*-status.png` files over them.
 - [ ] `LICENSE`: set the holder and year.
+- [ ] 3D models: the hero shows M5Stack's published models for the boards in
+  `lineup`. Keep them (see [3d-models.md](hardware/3d-models.md)), or remove
+  the feature from the fork as that guide describes. Re-render the screens first
+  (the `docs/hardware/screens/` item above), and for a preview-only model also run
+  `.venv/bin/python scripts/sim.py --models`. Keep `CREDITS.md` in step with the
+  meshes you ship: delete entries for models you remove, add one for each model
+  you add, and check each mesh's licence.
 - [ ] This `README.md` and `docs/`: rewrite the intro for your product; keep the
   parts that describe the template's tooling.
 - [ ] Check: `.venv/bin/pio run -e <env>` prints no `Configuration error`.
@@ -41,6 +48,7 @@ step names the file to edit and a command that shows it worked.
 - [ ] To add one, follow [boards.md](boards.md#add-a-board).
 - [ ] Update the board tables in `README.md` and `docs/boards.md`, and the board
   copy in `web/src/content/site.ts`.
+- [ ] Optional: a 3D model for a board ([3d-models.md](hardware/3d-models.md#add-a-device)).
 
 ## 4. The macro example
 

@@ -28,6 +28,9 @@
 | Site board copy: families, how to recognise a board, observed status, never-packaged boards | `web/src/content/site.ts` | `index.json` |
 | Simulated status screens shown in the docs and on the site | `docs/hardware/screens/<id>-status.png`, from `scripts/sim.py` | `web/` |
 | Site project copy | `firmware/index.json` (from `config.yaml`), then `web/src/content/site.ts` | duplicated literals |
+| 3D model sources, parts, orientation, preview screen pixels | `web/models/<id>/model.yaml` | `web/src/lib/device3d/devices/<id>.ts`, `boards/boards.yaml` (preview-only devices) |
+| 3D device look: materials, views, shadow, canvas scale | `web/src/lib/device3d/devices/<id>.ts` | `model.yaml` |
+| Mesh credits and licences | `web/models/<id>/model.yaml`, mirrored in `CREDITS.md` | site copy, `index.json` |
 
 ## Global constraints
 
@@ -43,6 +46,11 @@
 - **Optional libraries:** PlatformIO's finder ignores `#if`, so `lib/storage`
   and `lib/epd` are kept out of builds that do not use them by `unused_libs()`
   in `scripts/config/boards.py`, and `LovyanGFX` by `[env] lib_ignore`.
+- **Preview-only 3D devices:** a model with no board row (`cardputer`,
+  `papermono`, `stackchan`) never gets a `boards/boards.yaml` row, a PlatformIO env, an
+  installer entry or an `index.json` entry, and is labelled as a preview wherever
+  it is shown. Check a mesh's licence before committing a GLB built from it, and
+  credit it in `CREDITS.md`.
 - **X4 never in the installer:** the `x4` row has `installer: false`; the
   packager skips it. Do not remove that without a decision about its stock
   bootloader and partition table.
@@ -107,6 +115,14 @@
 - `scripts/package_firmware.py` and `scripts/firmware_images.py`: read build
   outputs, validate images and the NVS-overlap guard, write ESP Web Tools
   manifests and `index.json`.
+- `web/scripts/models` (`npm run models`): STL to GLB from `web/models/<id>/model.yaml`;
+  reference in `web/models/README.md`. GLBs are committed in `web/public/models/`.
+- `web/src/lib/device3d`: the Three.js viewer; one `DeviceLook` per
+  `devices/<id>.ts`, registered by file. `web/src/components/Device3D.astro`
+  mounts it with a 2D fallback; `web/src/lib/lineup.ts` picks the hero's 3D
+  entries. `/three-js-test` is the unlinked, noindex workbench
+  (`pages/three-js-test.astro`, `components/three-test/`). Guide:
+  `docs/hardware/3d-models.md`.
 - `web/` is the independent Astro site. It reads everything from the packaged
   `index.json`, `src/content/site.ts` and the renders in
   `docs/hardware/screens/`; it does not duplicate `config.yaml`. The picker
@@ -144,6 +160,9 @@ environment must contain PyYAML for the pre-build generator.
   (the sticks3 PNGs must stay byte-identical); `scripts/check.sh` does this
   locally and drops the byte compare when `CI` is set.
 - Web changes: `npm ci`, `npm run check`, `npm test` and `npm run build` in `web/`.
+- Model changes: `npm run models <id>` in `web/`, commit the GLB, and look at
+  every view on `/three-js-test`. For a preview-only device re-render its screen
+  with `scripts/sim.py --models <id>`. A render is not hardware evidence.
 - Windows has no native compiler by default: use WSL or
   `docker run --rm -v "${PWD}:/src" -w /src gcc:14 sh -c "..."`.
 - Keep the README, `docs/`, `config.yaml` comments and the validation limits in

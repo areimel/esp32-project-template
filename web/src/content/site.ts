@@ -1,4 +1,5 @@
 import type { Family } from "../lib/boards";
+import type { LineupEntry } from "../lib/lineup";
 import type { BoardFacts } from "../lib/project";
 
 const otaNote =
@@ -26,15 +27,24 @@ export const site = {
     "Only the M5Stack Stick-S3 has run this firmware, and it has only been seen to boot. Its screen, buttons, Bluetooth and WiFi are still unchecked, and every other board has only been compiled.",
   settingsNote:
     "The installer never writes the NVS settings partition, so the layout is meant to keep stored settings across a reflash unless you choose to erase. This has not been observed.",
-  /** Hero screens, left to right. One without a committed render is skipped. */
+  /**
+   * Hero devices, left to right. A board with a registered 3D device (lib/device3d/devices)
+   * shows as a 3D model, at most two; set `flat: true` to opt out. The rest are flat
+   * screens. One without a committed render is skipped.
+   */
   lineup: [
     { id: "sticks3", label: "Stick-S3" },
     { id: "cyd2usb", label: "CYD 2-USB" },
     { id: "stopwatch", label: "StopWatch", round: true },
     { id: "x4", label: "XTEINK X4" },
-  ] as { id: string; label: string; round?: boolean }[],
+  ] as LineupEntry[],
   lineupNote:
-    "One status screen, laid out for each panel and shown to the same pixel scale. These are simulated renders, not photos.",
+    "One status screen, laid out for each panel. The screens are simulated renders, not photos.",
+  /** Added to the caption when the line-up has 3D devices; shown only once a viewer is ready. */
+  lineupModelNote:
+    "The 3D shells are M5Stack's published models; drag one to turn it.",
+  /** Added to the caption when two or more flat screens share a scale. */
+  lineupFlatNote: "The flat screens are shown to the same pixel scale.",
   /** Picker groups. Packaged boards not listed here appear under "Other boards". */
   families: [
     { title: "M5Stack", ids: ["sticks3", "stopwatch"] },
