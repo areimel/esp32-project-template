@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { groupBoards } from "../src/lib/boards";
 import { boardSpecs, readIndex, validateIndex, withBase } from "../src/lib/project";
 
 const fixtures = resolve(import.meta.dirname, "fixtures");
@@ -26,17 +27,33 @@ test("readIndex returns boards in file order", () => {
 
 test("boardSpecs describes board capabilities", () => {
   const [sticks3, esp32, cyd, stopwatch] = readIndex(fixtures)!.boards;
-  assert.deepEqual(boardSpecs(sticks3), ["ESP32-S3", "240×135 screen", "2 buttons", "Battery"]);
+  assert.deepEqual(boardSpecs(sticks3), ["ESP32-S3", "240×135 screen", "2 buttons", "battery"]);
   assert.deepEqual(boardSpecs(esp32), ["ESP32", "1 button"]);
   assert.deepEqual(boardSpecs(cyd), ["ESP32", "320×240 touch screen", "2 touch zones", "SD slot"]);
   assert.deepEqual(boardSpecs(stopwatch), [
     "ESP32-S3",
     "466×466 round touch screen",
     "2 buttons",
-    "Battery",
+    "battery",
   ]);
   const eink = { ...sticks3, display: { width: 800, height: 480, round: false, mono: true } };
   assert.equal(boardSpecs(eink)[1], "800×480 e-ink screen");
+});
+
+test("groupBoards follows family order, drops empty families and keeps unlisted boards", () => {
+  const groups = groupBoards(readIndex(fixtures)!.boards, [
+    { title: "Yellow", note: "Check the ports.", ids: ["not-packaged", "cyd"] },
+    { title: "Gone", ids: ["removed"] },
+    { title: "M5", ids: ["stopwatch", "sticks3"] },
+  ]);
+  assert.deepEqual(
+    groups.map((g) => [g.title, g.note, g.boards.map((b) => b.id)]),
+    [
+      ["Yellow", "Check the ports.", ["cyd"]],
+      ["M5", undefined, ["stopwatch", "sticks3"]],
+      ["Other boards", undefined, ["esp32"]],
+    ],
+  );
 });
 
 test("withBase normalizes slashes for any base", () => {

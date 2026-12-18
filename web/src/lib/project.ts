@@ -159,6 +159,6 @@ export function boardSpecs(board: BoardFacts): string[] {
   if (physical > 0) specs.push(count(physical, "button"));
   if (board.touchZones > 0) specs.push(count(board.touchZones, "touch zone"));
   if (board.sd) specs.push("SD slot");
-  if (board.battery) specs.push("Battery");
+  if (board.battery) specs.push("battery");
   return specs;
 }
