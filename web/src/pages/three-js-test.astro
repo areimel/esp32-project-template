@@ -1,0 +1,10 @@
+---
+/* Minimal smoke page for the 3D viewer; replaced by the full workbench. */
+import Device3D from "../components/Device3D.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+---
+
+<SiteLayout name="3D test" description="Smoke test for the 3D device viewer.">
+  <Device3D device="stopwatch" />
+  <Device3D device="stopwatch" size="small" view="small" />
+</SiteLayout>
