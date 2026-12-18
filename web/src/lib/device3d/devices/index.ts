@@ -1,10 +1,18 @@
 import type { DeviceLook } from "../types";
-import { stopwatch } from "./stopwatch";
 
-/** To add a device: create devices/<id>.ts exporting a DeviceLook and list it here. */
-export const devices: Record<string, DeviceLook> = Object.fromEntries([stopwatch].map((d) => [d.id, d]));
+/**
+ * Every devices/<id>.ts is registered by being there: each exports one
+ * DeviceLook (any export name). To add a device, add its file.
+ */
+const files = import.meta.glob<Record<string, DeviceLook>>(["./*.ts", "!./index.ts"], { eager: true });
 
-export const DEVICE_IDS = Object.keys(devices);
+export const devices: Record<string, DeviceLook> = Object.fromEntries(
+  Object.values(files)
+    .flatMap((file) => Object.values(file))
+    .map((device) => [device.id, device]),
+);
+
+export const DEVICE_IDS = Object.keys(devices).sort();
 
 export function deviceFor(id: string): DeviceLook {
   const device = devices[id];
