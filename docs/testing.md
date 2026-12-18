@@ -61,6 +61,7 @@ Arduino includes and test that.
 | `test_boards.py` | Board table schema (unknown keys, driver requirements, touch zones), `BOARD_*` macros per board, `unused_libs`, touch-zone button counts |
 | `test_platformio_envs.py` | `platformio.ini` envs against the board table and `scripts/list_envs.py` |
 | `test_macro_schema.py` | The macro example's `profiles` section; added with the example |
+| `test_sim_models.py` | `sim.py --models`: screen size and flag validation, discovery (boards and models without `screen` skipped, unknown ids reported); needs no compiler |
 
 ## Screenshot simulator
 
@@ -89,6 +90,25 @@ right size. `sim.py` finds `pio` beside its own Python or on `PATH`.
 | `npm run check` | `astro check`, type and template check |
 | `npm test` | `tsx --test tests/*.test.ts`: index validation, board facts and grouping, the build guard `check-firmware.ts`, paths and hashes |
 | `npm run build` | Verifies a packaged `public/firmware/` if present, then `astro build` |
+| `npm run models [id ...]` | Rebuilds `public/models/<id>.glb` from `models/<id>/model.yaml` (not part of `npm test`) |
+
+### 3D model tests
+
+`npm test` includes these; none opens a browser or WebGL.
+
+| File | Covers |
+|---|---|
+| `tests/models.test.ts` | STL parsing, components, `keep` and `pick`, orientation, `model.yaml` validation with key paths, sources, discs and rects, screen, simplify and `maxKiB` checks, `parseMesh` |
+| `tests/models-build.test.ts` | A build from local fixtures: sha256 check, offsets, simplify, `maxKiB`, determinism, meshopt compression |
+| `tests/devices.test.ts` | Each `models/<id>/model.yaml`, `public/models/<id>.glb` and `devices/<id>.ts` agree: ids, GLB path, screen pixels, `round`, `mono`, a material for every slot, glass slots exist |
+| `tests/lineup.test.ts` | `splitLineup`: 3D entries go live, at most two, `flat` opt-out, missing render dropped |
+
+Manual browser check, after any model, look or viewer change: run `npm run dev`
+in `web/`, open `/three-js-test` (`?device=<id>&view=<name>` links a state), and for each device check the five views, that
+the screen is upright and not mirrored, the materials, the idle sway and that
+dragging turns it. Then load the home page and check the hero, with JavaScript
+off or WebGL blocked too: the flat screens must show. Report this as observed
+only if you did it; a passing test is not a rendering check.
 
 ## CI
 

@@ -204,7 +204,11 @@ one frame and every 20th frame is a full refresh.
    (without it the picker shows a text-only card), and add the id to a family,
    plus a note if it is easily confused with another board, in
    `web/src/content/site.ts`.
-7. Use [../TODO.md](../TODO.md) to record the physical checks you still owe.
+7. Optional, for a 3D model on the site: add `web/models/<id>/model.yaml`, build
+   it with `npm run models <id>` in `web/`, and add `web/src/lib/device3d/devices/<id>.ts`.
+   The model's `screen.pixels` must match the board's display. Steps, licence
+   check and credits: [hardware/3d-models.md](hardware/3d-models.md#add-a-device).
+8. Use [../TODO.md](../TODO.md) to record the physical checks you still owe.
 
 A new `lgfx` panel type may need a panel class in `lib/board/src/` (see
 `Panel_ILI9341.h`); a new controller or button scheme needs a new driver.

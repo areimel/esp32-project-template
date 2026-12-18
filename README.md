@@ -94,6 +94,10 @@ OTA and releases are in [docs/flashing-and-ota.md](docs/flashing-and-ota.md).
 PNGs in `.pio/sim/`, on the host, with no window, device or account. It shows
 layout only. See [sim/README.md](sim/README.md) and [docs/testing.md](docs/testing.md#screenshot-simulator).
 
+The site shows boards as 3D models with the simulated screen on them, built from
+M5Stack's published meshes: see [docs/hardware/3d-models.md](docs/hardware/3d-models.md)
+and [CREDITS.md](CREDITS.md).
+
 ## Configuration
 
 `config.yaml` is the source of truth for the project name, Bluetooth name,
@@ -143,9 +147,10 @@ docs/                  guides; docs/superpowers holds design history
 | [Configuration](docs/configuration.md) | Every `config.yaml` and `secrets.yaml` key |
 | [Modules](docs/modules.md) | Module APIs, gating, boundaries |
 | [Flashing and OTA](docs/flashing-and-ota.md) | Upload, web install, OTA, releases, recovery |
+| [3D models](docs/hardware/3d-models.md) | Site 3D devices: use, add, remove, limits |
 | [Testing](docs/testing.md) | Host tests, Python tests, site tests, CI |
 | [New project checklist](docs/new-project-checklist.md) | Turning the template into your project |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents |
 | [TODO.md](TODO.md) | Remaining physical checks |
 
-License: see [LICENSE](LICENSE).
+License: see [LICENSE](LICENSE). Third-party material: [CREDITS.md](CREDITS.md).
