@@ -23,6 +23,7 @@ pioarduino platform (Arduino-ESP32 3.3.x), M5Unified, M5GFX and NimBLE.
 .venv/bin/pio run -e esp32s3     # ESP32-S3 DevKitC-1
 .venv/bin/pio run -e esp32c3     # ESP32-C3 DevKitM-1
 .venv/bin/pio run -e esp32       # classic ESP32 DevKit
+.venv/bin/pio run -e cyd2usb     # also cyd, cydusbc, jc2432w328, stopwatch, x4
 ```
 
 Each build validates `config.yaml`, writes
@@ -56,7 +57,7 @@ Levels are set with `-DLOG_LEVEL=n` (0 off to 4 debug, default 3).
 | Input | Result |
 |---|---|
 | Single, double or long press on a button | Sends that button's key combo over BLE HID, if configured and the link is ready |
-| Hold every button at boot | Clears Bluetooth bonds: 3 s on 2-button boards, 5 s on 1-button boards |
+| Hold at boot | Clears Bluetooth bonds. 2-button boards: hold both for 3 s. Every other board: hold button 0 for 5 s (the only button, the left touch zone on a CYD, Confirm on the X4) |
 
 The hold must start within about 1 s of the boot-hold check; a boot without
 the hold continues after that second. On boards with a display the check runs

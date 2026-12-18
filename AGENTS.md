@@ -6,9 +6,10 @@
   modules over extra features, and do not add network services, runtime
   configuration systems or captive portals without a request. The only runtime
   configuration is WiFi credentials provisioned over Improv Serial.
-- Targets are the envs in `platformio.ini`: `sticks3`, `esp32s3`, `esp32c3`,
-  `esp32`, `sticks3-macro` and `native`, on the pinned pioarduino platform
-  (Arduino-ESP32 3.3.x), NimBLE, M5Unified and M5GFX. Do not bump pins without
+- Targets are the envs in `platformio.ini`: `sticks3`, `stopwatch`, `esp32s3`,
+  `esp32c3`, `esp32`, `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4`,
+  `sticks3-macro`, plus the host envs `native` and `sim`, on the pinned
+  pioarduino platform (Arduino-ESP32 3.3.x), NimBLE, M5Unified and M5GFX. Do not bump pins without
   a build of every env.
 - Preserve user changes. Do not push commits unless requested. Use a TODO list
   and focused local commits with descriptive titles and bodies. Keep parallel
@@ -20,10 +21,12 @@
 |---|---|---|
 | Project name, BLE name, module switches, gestures, buttons | `config.yaml` | firmware, web copy, generated headers (`generated_config.h` is generated, ignored) |
 | Version | git tag or `--version`; fallback `git describe --tags --always`, then `0.0.0-dev` | `config.yaml` |
-| Build facts: board, partitions, flash, memory type | `platformio.ini` | `boards/boards.yaml` |
-| Board capabilities: label, chip, buttons or pins, LED, display, battery, driver | `boards/boards.yaml` | `platformio.ini` |
+| Build facts: board, partitions, flash, memory type (the X4 partition CSV is `boards/partitions/xteink_x4.csv`, named in `platformio.ini`) | `platformio.ini` | `boards/boards.yaml` |
+| Board capabilities: label, chip, buttons or pins, touch zones, LED, display geometry, panel and touch pins, SD pins, battery, driver, installer flag | `boards/boards.yaml` | `platformio.ini` |
 | Bootloader offset | one map in `scripts/firmware_images.py` (`ESP32` 0x1000, others 0x0) | elsewhere |
 | OTA password, dev WiFi credentials | gitignored `secrets.yaml` | `config.yaml`, tests, fixtures, manifests, `index.json` |
+| Site board copy: families, how to recognise a board, observed status, never-packaged boards | `web/src/content/site.ts` | `index.json` |
+| Simulated status screens shown in the docs and on the site | `docs/hardware/screens/<id>-status.png`, from `scripts/sim.py` | `web/` |
 | Site project copy | `firmware/index.json` (from `config.yaml`), then `web/src/content/site.ts` | duplicated literals |
 
 ## Global constraints
@@ -34,8 +37,15 @@
   `ota_password` in `secrets.yaml` all hold. CI and release builds have no
   secrets file, so they ship with OTA off.
 - **Gating:** every optional module's `.cpp` is wrapped in `#if FEATURE_<X>`
-  (`FEATURE_BLE_HID`, `FEATURE_WIFI`, `FEATURE_OTA`, `FEATURE_DISPLAY`). Do not
-  rely on `lib_ldf_mode`. `FEATURE_DISPLAY` also needs a board with a display.
+  (`FEATURE_BLE_HID`, `FEATURE_WIFI`, `FEATURE_OTA`, `FEATURE_DISPLAY`,
+  `FEATURE_SD`). Do not rely on `lib_ldf_mode`. `FEATURE_DISPLAY` also needs a
+  board with a display, `FEATURE_SD` a board with an `sd` entry.
+- **Optional libraries:** PlatformIO's finder ignores `#if`, so `lib/storage`
+  and `lib/epd` are kept out of builds that do not use them by `unused_libs()`
+  in `scripts/config/boards.py`, and `LovyanGFX` by `[env] lib_ignore`.
+- **X4 never in the installer:** the `x4` row has `installer: false`; the
+  packager skips it. Do not remove that without a decision about its stock
+  bootloader and partition table.
 - **Serial:** never block waiting for USB serial. Improv Serial shares the log
   port and must tolerate non-Improv bytes.
 - **Reflash safety:** the web installer must never write inside the NVS
@@ -49,7 +59,9 @@
 - **Keep Bluetooth awake.** Do not add automatic sleep without considering
   missed input and reconnect delay.
 - **Hardware claims:** report hardware behavior as pending unless observed.
-  Compile success is the only claim for `esp32c3` and `esp32`. Make no battery
+  Compile success is the only claim for `esp32c3`, `esp32`, `stopwatch`,
+  `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328` and `x4`. A simulated PNG is not
+  display rendering. Make no battery
   life claims.
 
 ## Module boundaries
@@ -65,11 +77,15 @@
   reported with the key path. `scripts/platformio_config.py` runs it before each
   build and defines the `BOARD_*` and `FEATURE_*` macros.
 - `lib/core`: `Log.h` and `Every.h`. Pure, no hardware.
-- `lib/board`: `Board.h` and `BootHold.h`, with `BoardM5.cpp` or
-  `BoardGpio.cpp` chosen by `BOARD_DRIVER_*`. The only place that touches
-  button pins, the status LED, battery or the M5 display handle.
-- `lib/input/src/Gesture.h`: pure, header-only, host-tested; no Arduino or
-  hardware includes.
+- `lib/board`: `Board.h` and `BootHold.h`, with one of `BoardM5.cpp`,
+  `BoardGpio.cpp`, `BoardLgfx.cpp` or `BoardXteink.cpp` chosen by
+  `BOARD_DRIVER_*`. The only place that touches button pins, touch, the status
+  LED, battery, the panel or the power latch. It hands the display code a
+  `display::Screen` (`board::screen()`).
+- `scripts/config/board_schema.py` validates board rows strictly;
+  `scripts/config/boards.py` turns them into `BOARD_*` macros and `unused_libs`.
+- `lib/input/src`: `Gesture.h`, `TouchZones.h` and `AdcLadder.h` are pure,
+  header-only, host-tested; no Arduino or hardware includes.
 - `lib/store`: `Settings` wraps NVS (Preferences) and skips unchanged writes.
 - `lib/ble_hid`: HID transport only, one keystroke at a time, paced by
   `keystroke_ms`; no queue, no macro logic. `FEATURE_BLE_HID`.
@@ -78,14 +94,23 @@
   and advanced by `net::updateImprov()`: 15 s connection timeout, credentials
   persisted only after success, previous credentials restored on failure.
   `FEATURE_WIFI`, `FEATURE_OTA`.
-- `lib/display` (`Display.h`, `Theme.h`, shared `Draw.h`/`Draw.cpp` helpers) and `src/StatusView.{h,cpp}`: render a
-  plain model; no input logic. `FEATURE_DISPLAY`.
+- `lib/display` (`Display.h`, `Screen.h`, pure `Layout.h`, `Theme.h`, shared
+  `Draw.h`/`Draw.cpp` helpers) and `src/StatusView.{h,cpp}`: render a plain
+  model on any panel size; no input logic. Mono screens draw only through
+  `draw::` helpers. `FEATURE_DISPLAY`.
+- `lib/epd`: the SSD1677 driver, used only by `BoardXteink.cpp`.
+- `lib/storage`: microSD (`storage::begin()` after `board::begin()`).
+  `FEATURE_SD`.
+- `sim/` and `scripts/sim.py`: host screenshots of the display code through
+  `env:sim`; `sim/baseline/` is the 240x135 reference.
 - `src/main.cpp`: wiring only: board -> gestures -> keyboard -> status view.
 - `scripts/package_firmware.py` and `scripts/firmware_images.py`: read build
   outputs, validate images and the NVS-overlap guard, write ESP Web Tools
   manifests and `index.json`.
 - `web/` is the independent Astro site. It reads everything from the packaged
-  `index.json` and `src/content/site.ts`; it does not duplicate `config.yaml`.
+  `index.json`, `src/content/site.ts` and the renders in
+  `docs/hardware/screens/`; it does not duplicate `config.yaml`. The picker
+  preselects no board.
 
 ## examples/macro-clicker
 
@@ -115,6 +140,9 @@ environment must contain PyYAML for the pre-build generator.
   PlatformIO's esptool.
 - Build every env you could have affected (`python scripts/list_envs.py` lists
   them) and verify a build after integration.
+- Display changes: also run `.venv/bin/python scripts/sim.py --check-baseline`
+  (the sticks3 PNGs must stay byte-identical); `scripts/check.sh` does this
+  locally and drops the byte compare when `CI` is set.
 - Web changes: `npm ci`, `npm run check`, `npm test` and `npm run build` in `web/`.
 - Windows has no native compiler by default: use WSL or
   `docker run --rm -v "${PWD}:/src" -w /src gcc:14 sh -c "..."`.
@@ -133,6 +161,11 @@ examples, not stable device identifiers. Close serial monitors before uploading.
 Never run erase, upload or `espota` against a device the user has not named.
 Report physical checks as pending unless observed or confirmed by the user, and
 record them in `TODO.md`.
+
+XTEINK X4: some units are USB-locked. Before any first flash check the lock
+status and take a full 16 MB backup (`esptool read_flash 0x0 0x1000000`), then
+flash only the app at `0x10000`. Never use `pio run -e x4 -t upload` (it writes
+the bootloader and partition table), never erase flash, never touch NVS.
 
 ## CodeGraph
 

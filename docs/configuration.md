@@ -35,6 +35,7 @@ Each section is its own module in `scripts/config/sections/`.
 | `ota.enabled` | no | `false` | boolean | Requests `FEATURE_OTA`; see [OTA gating](#ota-gating) |
 | `display.enabled` | no | `false` | boolean | `FEATURE_DISPLAY`, only on boards with a display |
 | `display.brightness` | no | `64` | integer 1-255 | `AppConfig::DISPLAY_BRIGHTNESS` |
+| `sd.enabled` | no | `false` | boolean | `FEATURE_SD` (microSD storage, `lib/storage`), only on boards with an `sd` entry; ignored elsewhere |
 | `gestures.debounce_ms` | no | `25` | integer 1-100 | Button debounce |
 | `gestures.double_click_ms` | no | `250` | integer 50-1000 | Window for a second press |
 | `gestures.long_press_ms` | no | `650` | integer 100-10000 | Hold time for a long press |
@@ -46,7 +47,7 @@ Each section is its own module in `scripts/config/sections/`.
 
 `gestures` must satisfy `debounce_ms < double_click_ms < long_press_ms`.
 
-The shipped `config.yaml` has `ble`, `wifi`, `ota`, `display` all enabled, which
+The shipped `config.yaml` has `ble`, `wifi`, `ota`, `display` all enabled and `sd` left off, which
 is more than the section defaults. Disabling a module removes its code from the
 build.
 
@@ -64,6 +65,9 @@ buttons:
   - single: ESC
 ```
 
+- The board's button count is its physical buttons plus its touch zones (the
+  CYD boards have no physical buttons and two zones, the left and right halves
+  of the screen). Touch zones are buttons `0..N-1` there.
 - Extra entries beyond the board's button count are dropped with
   `warning: buttons[<i>] ignored: board <id> has <n> button(s)`. Missing
   entries are filled with unassigned slots, so one shared `config.yaml` builds

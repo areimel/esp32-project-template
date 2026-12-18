@@ -8,8 +8,13 @@ GESTURES = ("single", "double", "long")
 MAX_LABEL = 10
 
 
-def button_count(board):
+def physical_buttons(board):
     return board.get("buttons") or len(board.get("button_pins", []))
+
+
+def button_count(board):
+    """Physical buttons plus touch zones, which act as extra buttons."""
+    return physical_buttons(board) + board.get("touch_zones", 0)
 
 
 def _action(value, path):

@@ -32,7 +32,7 @@ has been exercised on hardware yet; see [../TODO.md](../TODO.md).
 
 After an erase, WiFi must be provisioned again and the host must pair again.
 If Bluetooth will not connect after an update, forget the device on the host and
-pair again; hold every button at boot to clear the device's bonds first (hold
+pair again; use the hold at boot to clear the device's bonds first (hold
 times: [getting-started.md](getting-started.md#4-use-the-default-app)).
 
 ## Browser installer
@@ -86,8 +86,14 @@ Aliases such as `sticks3-macro` (a different env on the `sticks3` board) are not
 packaged by default; use `--env sticks3-macro` to publish one instead of
 `sticks3`. Two envs on the same board cannot be packaged in one run. All
 packaged boards must share one config file, because `index.json` holds a copy
-of the parsed `config.yaml`, so it must contain no secrets. Output: `index.json` (schema version 2) plus a directory
+of the parsed `config.yaml`, so it must contain no secrets. Output: `index.json` (schema version 3) plus a directory
 per board holding the four `.bin` files and `manifest.json`.
+
+Each board in `index.json` also carries the facts the site shows, taken from
+`boards/boards.yaml`: `buttons` (touch zones included), `touchZones`, `touch`,
+`display` (`false` or `{width, height, round, mono}`), `sd` (the board has a
+slot, whether or not the build uses it) and `battery`. The site rejects other
+schema versions, so package again after updating from version 2.
 
 If `web/public/firmware/` is absent, `npm run build` still succeeds and the
 site shows a "No release published yet" state. If it is present, the build
@@ -103,6 +109,42 @@ verifies every part's size and SHA-256 and refuses to build on a mismatch.
 
 Page copy is in `web/src/content/site.ts`; project name, tagline and
 description come from `index.json` when a release is packaged.
+
+The board picker selects nothing until the visitor does, because the installer
+checks only the chip family and cannot tell similar boards apart. `site.ts`
+also holds the picker's families (`families`), how to recognise a board
+(`boardNotes`), what has been observed on hardware (`observed`, kept in step
+with [../TODO.md](../TODO.md)), the hero screens (`lineup`) and boards that are
+never packaged (`manualBoards`). A packaged board named in none of these still
+appears, under "Other boards" and marked untested.
+
+## XTEINK X4: no web installer
+
+The X4 board row has `installer: false`. CI builds the `x4` env, but
+`scripts/package_firmware.py` skips it, so it never reaches `index.json` or the
+web installer. The reasons: the installer writes the bootloader and partition
+table, which is unsafe on a unit that carries the vendor's layout, and some X4
+units are reportedly USB-locked until the vendor firmware is unlocked. Nothing
+here has been tried on a device; see
+[hardware/xteink-x4.md](hardware/xteink-x4.md#flashing-recovery-and-bricking-risk-read-before-flashing).
+
+If you flash one by hand, only on a unit the owner has named:
+
+1. Check the lock status: with a known data cable and the device awake, does a
+   serial port appear?
+2. Verify chip and flash identity (`esptool flash_id`) on that port.
+3. Take a full 16 MB backup:
+   `esptool.py --chip esp32c3 -p <port> -b 921600 read_flash 0x0 0x1000000 x4-stock-backup.bin`.
+4. Write the app image only, at `0x10000`. Do **not** use
+   `pio run -e x4 -t upload`: it also writes the bootloader and partition
+   table. The app-only command, by analogy with CrossPoint's (not yet tried
+   here, and the research file gives no literal one):
+   `esptool.py --chip esp32c3 -p <port> -b 921600 write_flash 0x10000 .pio/build/x4/firmware.bin`.
+5. Never erase flash, never write the bootloader or partition table, never
+   touch NVS (`0x9000`).
+
+The `stopwatch` env is packaged like any board whose id equals its env name,
+although it has only been compiled.
 
 ## OTA (development only)
 

@@ -1,18 +1,23 @@
 """PlatformIO pre-script: validate config.yaml in PlatformIO's own Python process
 and expose the board table, feature flags and generated header to the build."""
+import os
 import sys
 from pathlib import Path
 
 Import("env")  # noqa: F821 -- provided by PlatformIO/SCons
 
-if env["PIOPLATFORM"] != "native":  # noqa: F821
+# env:sim is a host build that still needs the generated header and board macros.
+if env["PIOPLATFORM"] != "native" or env["PIOENV"] == "sim":  # noqa: F821
     project_dir = Path(env.subst("$PROJECT_DIR"))  # noqa: F821
     sys.path.insert(0, str(project_dir / "scripts"))
-    from config.boards import board_defines, firmware_version, load_boards, select_board
+    from config.boards import board_defines, firmware_version, load_boards, select_board, unused_libs
     from config.core import ConfigError, Context, load_secrets
     from generate_config import generate
 
+    sim = env["PIOENV"] == "sim"  # noqa: F821
     board_id = env.GetProjectOption("custom_board", env["PIOENV"])  # noqa: F821
+    if sim:
+        board_id = os.environ.get("SIM_BOARD", board_id)
     config_path = project_dir / env.GetProjectOption("custom_config", "config.yaml")  # noqa: F821
     out_dir = Path(env.subst("$BUILD_DIR")) / "generated"  # noqa: F821
     try:
@@ -23,8 +28,13 @@ if env["PIOPLATFORM"] != "native":  # noqa: F821
         raise SystemExit(f"Configuration error: {exc}") from exc
     for warning in ctx.warnings:
         print(f"warning: {warning}")
-    strings, plain = board_defines(board_id, ctx.board, features, firmware_version(project_dir))
+    version = "0.0.0-sim" if sim else firmware_version(project_dir)  # sim: fixed, so screenshots are stable
+    strings, plain = board_defines(board_id, ctx.board, features, version)
     env.Append(  # noqa: F821
         CPPPATH=[str(out_dir)],
         CPPDEFINES=[(k, env.StringifyMacro(v)) for k, v in strings] + plain,  # noqa: F821
     )
+    # Drop the optional libraries this board and config do not use (see unused_libs).
+    section = "env:" + env["PIOENV"]  # noqa: F821
+    ignored = env.GetProjectOption("lib_ignore", [])  # noqa: F821
+    env.GetProjectConfig().set(section, "lib_ignore", list(ignored) + unused_libs(ctx.board, features))  # noqa: F821

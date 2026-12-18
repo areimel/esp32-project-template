@@ -1,4 +1,4 @@
-/* Components: panel, board-card, kv, btn, note, disclosure. */
+/* Components: panel, kv, btn, note, disclosure. */
 .muted,
 .board-meta {
   color: var(--dim);
@@ -14,8 +14,7 @@
   font-size: var(--text-sm);
 }
 
-.panel,
-.board-card {
+.panel {
   display: grid;
   align-content: start;
   gap: var(--space-3);
@@ -36,9 +35,6 @@
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: var(--track-wide);
-}
-.board-card .btn {
-  justify-self: start;
 }
 
 .kv {

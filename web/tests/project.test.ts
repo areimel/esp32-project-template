@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { boardSummary, readIndex, validateIndex, withBase } from "../src/lib/project";
+import { groupBoards } from "../src/lib/boards";
+import { boardSpecs, readIndex, validateIndex, withBase } from "../src/lib/project";
 
 const fixtures = resolve(import.meta.dirname, "fixtures");
 const fixtureJson = () => JSON.parse(readFileSync(join(fixtures, "index.json"), "utf8"));
@@ -19,18 +20,40 @@ test("readIndex returns boards in file order", () => {
   assert.ok(index);
   assert.deepEqual(
     index.boards.map((b) => b.id),
-    ["sticks3", "esp32"],
+    ["sticks3", "esp32", "cyd", "stopwatch"],
   );
   assert.equal(index.project.name, "Fixture Starter");
 });
 
-test("boardSummary describes board capabilities", () => {
-  const index = readIndex(fixtures)!;
-  assert.equal(
-    boardSummary(index.boards[0]),
-    "ESP32-S3 · 2 buttons · display · battery",
+test("boardSpecs describes board capabilities", () => {
+  const [sticks3, esp32, cyd, stopwatch] = readIndex(fixtures)!.boards;
+  assert.deepEqual(boardSpecs(sticks3), ["ESP32-S3", "240×135 screen", "2 buttons", "battery"]);
+  assert.deepEqual(boardSpecs(esp32), ["ESP32", "1 button"]);
+  assert.deepEqual(boardSpecs(cyd), ["ESP32", "320×240 touch screen", "2 touch zones", "SD slot"]);
+  assert.deepEqual(boardSpecs(stopwatch), [
+    "ESP32-S3",
+    "466×466 round touch screen",
+    "2 buttons",
+    "battery",
+  ]);
+  const eink = { ...sticks3, display: { width: 800, height: 480, round: false, mono: true } };
+  assert.equal(boardSpecs(eink)[1], "800×480 e-ink screen");
+});
+
+test("groupBoards follows family order, drops empty families and keeps unlisted boards", () => {
+  const groups = groupBoards(readIndex(fixtures)!.boards, [
+    { title: "Yellow", note: "Check the ports.", ids: ["not-packaged", "cyd"] },
+    { title: "Gone", ids: ["removed"] },
+    { title: "M5", ids: ["stopwatch", "sticks3"] },
+  ]);
+  assert.deepEqual(
+    groups.map((g) => [g.title, g.note, g.boards.map((b) => b.id)]),
+    [
+      ["Yellow", "Check the ports.", ["cyd"]],
+      ["M5", undefined, ["stopwatch", "sticks3"]],
+      ["Other boards", undefined, ["esp32"]],
+    ],
   );
-  assert.equal(boardSummary(index.boards[1]), "ESP32 · 1 button");
 });
 
 test("withBase normalizes slashes for any base", () => {
@@ -175,7 +198,16 @@ test("readIndex rethrows read errors other than a missing file", () => {
 
 test("validateIndex type-checks capabilities and rejects negative size or offset", () => {
   const cases: Array<[string, (i: any) => void]> = [
-    ["display not boolean", (i) => (i.boards[0].display = "yes")],
+    ["old schema version", (i) => (i.schemaVersion = 2)],
+    ["display a bare true", (i) => (i.boards[0].display = true)],
+    ["display null", (i) => (i.boards[0].display = null)],
+    ["display missing", (i) => delete i.boards[0].display],
+    ["display zero width", (i) => (i.boards[0].display.width = 0)],
+    ["display round missing", (i) => delete i.boards[0].display.round],
+    ["touch not boolean", (i) => (i.boards[0].touch = 1)],
+    ["sd missing", (i) => delete i.boards[0].sd],
+    ["negative touchZones", (i) => (i.boards[0].touchZones = -1)],
+    ["more touchZones than buttons", (i) => (i.boards[0].touchZones = 3)],
     ["battery not boolean", (i) => (i.boards[0].battery = 1)],
     ["features not array", (i) => (i.boards[0].features = "wifi")],
     ["features not strings", (i) => (i.boards[0].features = [1])],

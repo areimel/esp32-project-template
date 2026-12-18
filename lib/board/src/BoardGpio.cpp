@@ -24,7 +24,7 @@ void setStatusLed(bool on) {
 #if BOARD_LED_RGB
   rgbLedWrite(BOARD_LED_PIN, on ? 32 : 0, on ? 32 : 0, on ? 32 : 0);
 #else
-  digitalWrite(BOARD_LED_PIN, on ? HIGH : LOW);
+  digitalWrite(BOARD_LED_PIN, (on != bool(BOARD_LED_ACTIVE_LOW)) ? HIGH : LOW);
 #endif
 #else
   (void)on;

@@ -1,0 +1,195 @@
+#include "Board.h"
+#if BOARD_DRIVER_LGFX
+#include <M5GFX.h>
+#include <lgfx/v1/panel/Panel_ST7789.hpp>
+#include <lgfx/v1/touch/Touch_CSTxxx.hpp>
+#include "Panel_ILI9341.h"
+#include "TouchZones.h"
+#include "Touch_XPT2046.h"
+
+// Everything here comes from BOARD_* macros generated from boards/boards.yaml.
+// Values the table marks "unverified" are unverified on hardware.
+namespace {
+#if BOARD_PANEL_TYPE_ILI9341
+using PanelType = Panel_ILI9341;
+constexpr uint8_t kDummyReadPixel = 8;
+#else
+using PanelType = lgfx::Panel_ST7789;
+constexpr uint8_t kDummyReadPixel = 16;
+#endif
+
+// Panel SPI is host 2 or 3 in the table. The XPT2046 is bit-banged, leaving the other host to SD.
+constexpr spi_host_device_t kPanelHost = BOARD_PANEL_SPI_HOST == 3 ? SPI3_HOST : SPI2_HOST;
+
+class Device : public lgfx::LGFX_Device {
+  PanelType panel_;
+  lgfx::Bus_SPI bus_;
+  lgfx::Light_PWM light_;
+#if BOARD_TOUCH_TYPE_XPT2046
+  Touch_XPT2046 touch_;
+#elif BOARD_TOUCH_TYPE_CST816S
+  lgfx::Touch_CST816S touch_;
+#endif
+
+ public:
+  Device() {
+    {
+      auto c = bus_.config();
+      c.spi_host = kPanelHost;
+      c.spi_mode = 0;
+      c.freq_write = BOARD_PANEL_SPI_HZ;
+      c.freq_read = 16000000;
+      c.spi_3wire = false;
+      c.use_lock = true;
+      c.dma_channel = SPI_DMA_CH_AUTO;
+      c.pin_sclk = BOARD_PANEL_SPI_SCK;
+      c.pin_mosi = BOARD_PANEL_SPI_MOSI;
+      c.pin_miso = BOARD_PANEL_SPI_MISO;
+      c.pin_dc = BOARD_PANEL_SPI_DC;
+      bus_.config(c);
+      panel_.setBus(&bus_);
+    }
+    {
+      auto c = panel_.config();
+      c.pin_cs = BOARD_PANEL_SPI_CS;
+      c.pin_rst = BOARD_PANEL_SPI_RST;
+      c.pin_busy = -1;
+      c.panel_width = c.memory_width = BOARD_PANEL_WIDTH;
+      c.panel_height = c.memory_height = BOARD_PANEL_HEIGHT;
+      c.offset_x = c.offset_y = 0;
+      c.offset_rotation = BOARD_PANEL_ROTATION;
+      c.dummy_read_pixel = kDummyReadPixel;
+      c.dummy_read_bits = 1;
+      c.readable = true;
+      c.invert = BOARD_PANEL_INVERT;
+      c.rgb_order = !BOARD_PANEL_BGR;  // lgfx rgb_order=false is the BGR panel wiring the table calls bgr
+      c.dlen_16bit = false;
+      c.bus_shared = false;
+      panel_.config(c);
+    }
+    {
+      auto c = light_.config();
+      c.pin_bl = BOARD_PANEL_BACKLIGHT_PIN;
+      c.invert = !BOARD_PANEL_BACKLIGHT_ACTIVE_HIGH;
+      c.freq = 12000;
+      c.pwm_channel = 7;
+      light_.config(c);
+      panel_.setLight(&light_);
+    }
+#if BOARD_TOUCH_TYPE_XPT2046
+    {
+      auto c = touch_.config();
+      c.x_min = BOARD_TOUCH_CALIBRATION_X_MIN;
+      c.x_max = BOARD_TOUCH_CALIBRATION_X_MAX;
+      c.y_min = BOARD_TOUCH_CALIBRATION_Y_MIN;
+      c.y_max = BOARD_TOUCH_CALIBRATION_Y_MAX;
+      c.pin_int = BOARD_TOUCH_IRQ;
+      c.bus_shared = false;
+      c.offset_rotation = 0;  // unverified: the table's calibration order does the flipping
+      c.pin_sclk = BOARD_TOUCH_SCK;
+      c.pin_mosi = BOARD_TOUCH_MOSI;
+      c.pin_miso = BOARD_TOUCH_MISO;
+      c.pin_cs = BOARD_TOUCH_CS;
+      touch_.config(c);
+      panel_.setTouch(&touch_);
+    }
+#elif BOARD_TOUCH_TYPE_CST816S
+    {
+      auto c = touch_.config();
+      c.x_min = 0;
+      c.x_max = BOARD_PANEL_WIDTH - 1;
+      c.y_min = 0;
+      c.y_max = BOARD_PANEL_HEIGHT - 1;
+      c.pin_int = BOARD_TOUCH_IRQ;
+      c.pin_rst = BOARD_TOUCH_RST;
+      c.bus_shared = false;
+      c.offset_rotation = 0;  // unverified
+      c.i2c_port = 1;         // unverified: any free port; the table gives only the pins
+      c.pin_sda = BOARD_TOUCH_SDA;
+      c.pin_scl = BOARD_TOUCH_SCL;
+      c.freq = 400000;
+      touch_.config(c);
+      panel_.setTouch(&touch_);
+    }
+#endif
+    setPanel(&panel_);
+  }
+};
+
+Device lcd;
+#if BOARD_PHYSICAL_BUTTONS > 0
+constexpr uint8_t kPins[] = BOARD_BUTTON_PINS;  // active-low, INPUT_PULLUP
+#endif
+#if BOARD_HAS_TOUCH
+board::TouchPoint cached = {false, 0, 0};
+#endif
+}  // namespace
+
+namespace board {
+void begin(uint8_t brightness) {
+  lcd.init();
+  lcd.setRotation(BOARD_ROTATION);
+  lcd.setBrightness(brightness);
+#if BOARD_PHYSICAL_BUTTONS > 0
+  for (uint8_t pin : kPins) pinMode(pin, INPUT_PULLUP);
+#endif
+#if BOARD_LED_PIN >= 0
+  // The CYD RGB LED has two more channels (pins 16 and 17) that float on unless driven
+  // high; the table has no keys for them, so they are left alone here.
+  pinMode(BOARD_LED_PIN, OUTPUT);
+  setStatusLed(false);
+#endif
+}
+
+void update() {
+#if BOARD_HAS_TOUCH
+  int32_t x = 0, y = 0;
+  cached.down = lcd.getTouch(&x, &y);
+  if (cached.down) {
+    cached.x = int16_t(x);
+    cached.y = int16_t(y);
+  }
+#endif
+}
+
+uint8_t buttonCount() { return BOARD_BUTTON_COUNT; }
+
+bool isPressed(uint8_t i) {
+#if BOARD_PHYSICAL_BUTTONS > 0
+  if (i < BOARD_PHYSICAL_BUTTONS) return digitalRead(kPins[i]) == LOW;
+#endif
+#if BOARD_HAS_TOUCH
+  if (i >= BOARD_PHYSICAL_BUTTONS && cached.down)
+    return touchZone(cached.x, int16_t(lcd.width()), BOARD_TOUCH_ZONES) == int(i) - BOARD_PHYSICAL_BUTTONS;
+#endif
+  return false;
+}
+
+int batteryPercent() { return -1; }
+bool charging() { return false; }
+
+void setStatusLed(bool on) {
+#if BOARD_LED_PIN >= 0
+  digitalWrite(BOARD_LED_PIN, (on != bool(BOARD_LED_ACTIVE_LOW)) ? HIGH : LOW);
+#else
+  (void)on;
+#endif
+}
+
+display::Screen& screen() {
+  static struct LgfxScreen : display::Screen {
+    void show(M5Canvas& canvas) override { canvas.pushSprite(&lcd, 0, 0); }
+    void setBrightness(uint8_t b) override { lcd.setBrightness(b); }
+  } s;
+  s.width = int16_t(lcd.width());  // after setRotation in begin()
+  s.height = int16_t(lcd.height());
+  s.round = BOARD_DISPLAY_ROUND;
+  s.mono = BOARD_DISPLAY_MONO;
+  return s;
+}
+
+#if BOARD_HAS_TOUCH
+TouchPoint touch() { return cached; }
+#endif
+}  // namespace board
+#endif  // BOARD_DRIVER_LGFX

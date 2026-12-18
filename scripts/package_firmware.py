@@ -14,6 +14,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config.boards import firmware_version, load_boards  # noqa: E402
+from config.board_schema import validate_board  # noqa: E402
 from config.core import ConfigError, Context, load_secrets, load_yaml  # noqa: E402
 from config.sections.buttons import button_count  # noqa: E402
 from firmware_images import (  # noqa: E402
@@ -23,7 +24,7 @@ from firmware_images import (  # noqa: E402
 from generate_config import render  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 IMPROV_WAIT_SECONDS = 15
 
 
@@ -46,6 +47,18 @@ def default_envs(options, boards):
             if env in boards and opts.get("custom_board", env) == env]
 
 
+def installable(envs, options, boards):
+    """Drop envs whose board sets `installer: false` (built, but not web-installable)."""
+    kept = []
+    for env in envs:
+        board_id = options.get(env, {}).get("custom_board", env)
+        if boards.get(board_id, {}).get("installer", True) is False:
+            print(f"note: skipping {env}: board {board_id} has installer: false")
+        else:
+            kept.append(env)
+    return kept
+
+
 def resolve_boot_app0(core):
     """Find boot_app0.bin in whichever framework package (pioarduino or stock) provides it."""
     for found in sorted(Path(core).glob("packages/framework-arduinoespressif32*/tools/partitions/boot_app0.bin")):
@@ -64,12 +77,23 @@ def secret_reasons(secrets, features):
     return reasons
 
 
+def board_facts(board):
+    """What the site shows about a board. `sd` means the board has a slot, not that the build uses it."""
+    display = board["display"]
+    if display:
+        display = {"width": display["width"], "height": display["height"],
+                   "round": bool(display.get("round")), "mono": bool(display.get("mono"))}
+    return {"label": board["label"], "chip": board["chip"], "buttons": button_count(board),
+            "touchZones": board.get("touch_zones", 0), "touch": bool(board.get("touch")),
+            "display": display, "sd": bool(board.get("sd")), "battery": bool(board["battery"])}
+
+
 def board_build(project, env, opts, boards, version, core, allow_secrets=False):
     """Validate one env's build; returns (board record, config, config bytes, {file: bytes})."""
     board_id = opts.get("custom_board", env)
     if board_id not in boards:
         raise ValueError(f"{env}: unknown board {board_id!r}")
-    board = boards[board_id]
+    board = validate_board(board_id, boards[board_id])
     chip = board["chip"]
     config_path = project / opts.get("custom_config", "config.yaml")
     config_bytes = config_path.read_bytes()
@@ -114,9 +138,7 @@ def board_build(project, env, opts, boards, version, core, allow_secrets=False):
                 "new_install_improv_wait_time": IMPROV_WAIT_SECONDS if wifi else 0,
                 "builds": [{"chipFamily": chip,
                             "parts": [{"path": n, "offset": offsets[n]} for n in offsets]}]}
-    record = {"id": board_id, "label": board["label"], "chip": chip,
-              "buttons": button_count(board),
-              "display": bool(board.get("display")), "battery": bool(board.get("battery")),
+    record = {"id": board_id, **board_facts(board),
               "features": sorted(k[8:].lower() for k, on in features.items() if on),
               "manifest": f"{env}/manifest.json",
               "parts": [{"path": f"{env}/{n}", "offset": offsets[n], "size": len(blobs[n]),
@@ -182,6 +204,7 @@ def package(project, output, version=None, commit=None, envs=None, platformio_di
     boards = load_boards(project / "boards/boards.yaml")
     options = env_options if env_options is not None else pio_env_options(project)
     envs = envs or default_envs(options, boards)
+    envs = installable(envs, options, boards)
     if not envs:
         raise ValueError("No board envs to package")
     if version is None:

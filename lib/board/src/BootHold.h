@@ -8,7 +8,14 @@
 // it can only be pressed right after reset. Boots without a hold continue after this window.
 constexpr uint32_t kBootHoldGraceMs = 1000;
 
-// Returns true if every button is held for holdMs, with the hold starting within
+// How many leading buttons form the hold: both on a two-button board, button 0 alone where the
+// rest cannot be pressed together (touch zones share one touch point, ADC ladders report one
+// button at a time). scripts/config/boards.py defines it; without it every button is required.
+#ifndef BOARD_HOLD_BUTTONS
+#define BOARD_HOLD_BUTTONS 255
+#endif
+
+// Returns true if the hold buttons (see BOARD_HOLD_BUTTONS) are held for holdMs, with the hold starting within
 // kBootHoldGraceMs of the call (buttons held through reset count from the call),
 // calling progress(remainingMs) while held. Returns false if no hold starts in the
 // window (or the board has no buttons), or if a button is released before the time
@@ -19,9 +26,11 @@ constexpr uint32_t kBootHoldGraceMs = 1000;
 template <class F, class G>
 bool holdAllButtonsAtBoot(uint32_t holdMs, F progress, G onHeld) {
   const auto allHeld = [] {
-    for (uint8_t i = 0; i < board::buttonCount(); ++i)
+    const uint8_t count = board::buttonCount();
+    const uint8_t chord = count < BOARD_HOLD_BUTTONS ? count : uint8_t(BOARD_HOLD_BUTTONS);
+    for (uint8_t i = 0; i < chord; ++i)
       if (!board::isPressed(i)) return false;
-    return board::buttonCount() > 0;
+    return chord > 0;
   };
   const auto anyHeld = [] {
     for (uint8_t i = 0; i < board::buttonCount(); ++i)

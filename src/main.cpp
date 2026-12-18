@@ -14,6 +14,9 @@
 #if FEATURE_WIFI
 #include "Net.h"
 #endif
+#if FEATURE_SD
+#include "Storage.h"
+#endif
 #if FEATURE_DISPLAY
 #include "Display.h"
 #include "StatusView.h"
@@ -26,7 +29,7 @@ using AppConfig::ButtonAction;
 
 constexpr uint32_t kLedBlinkMs = 80;
 // 1-button boards need a longer hold so a stray press cannot clear bonds.
-constexpr uint32_t kBondHoldMs = BUTTON_SLOTS >= 2 ? 3000 : 5000;
+constexpr uint32_t kBondHoldMs = BOARD_HOLD_BUTTONS >= 2 ? 3000 : 5000;  // one button: longer hold
 
 struct Button {
   Gesture gesture{AppConfig::DEBOUNCE_MS, AppConfig::DOUBLE_CLICK_MS, AppConfig::LONG_PRESS_MS};
@@ -43,7 +46,7 @@ BleKeyboard keyboard;
 uint32_t lastGeneration = 0;
 #endif
 #if FEATURE_DISPLAY
-Display display;
+Display disp;  // not `display`: that is the namespace of display::Screen
 StatusModel shown;
 #endif
 
@@ -101,9 +104,17 @@ StatusModel model(bool updating = false) {
 }
 
 void refreshScreen(uint32_t now) {
+  static bool drawn = false;
+#if FEATURE_BLE_HID
+  // An e-ink refresh blocks for up to seconds: never start one while a key is down on the host.
+  if (disp.mono() && !keyboard.idle()) return;
+#endif
+  disp.tick(now);  // sends a rate-limited e-ink frame once its interval has passed
   const StatusModel next = model();
-  if (next == shown && !redrawTimer.due(now)) return;
-  drawStatus(display, shown = next);
+  const bool idle = !disp.mono() && redrawTimer.due(now);  // e-ink redraws only on change
+  if (drawn && next == shown && !idle) return;
+  drawn = true;
+  drawStatus(disp, shown = next);
 }
 #endif  // FEATURE_DISPLAY
 
@@ -116,7 +127,8 @@ void onOtaStart() {
   keyboard.releaseAll();  // a key held mid-press must not stay down on the host for the transfer
 #endif
 #if FEATURE_DISPLAY
-  drawStatus(display, shown = model(true));
+  drawStatus(disp, shown = model(true));
+  disp.pushNow();  // the transfer blocks loop(), so a rate-limited e-ink frame would never show
 #endif
 }
 #endif
@@ -133,9 +145,12 @@ void setup() {
   Serial.begin(115200);  // never wait for a USB serial host
   board::begin(AppConfig::DISPLAY_BRIGHTNESS);
   LOG_I("%s %s on %s (%u buttons)", AppConfig::PROJECT_NAME, FIRMWARE_VERSION, BOARD_LABEL, board::buttonCount());
+#if FEATURE_SD
+  if (storage::begin()) LOG_I("SD card: %llu MB", storage::totalBytes() / (1024 * 1024));
+#endif
 #if FEATURE_DISPLAY
-  display.begin(board::display(), AppConfig::DISPLAY_BRIGHTNESS);
-  display.splash(AppConfig::PROJECT_NAME, FIRMWARE_VERSION);
+  disp.begin(board::screen(), AppConfig::DISPLAY_BRIGHTNESS);
+  disp.splash(AppConfig::PROJECT_NAME, FIRMWARE_VERSION);
 #endif
 #if FEATURE_BLE_HID
   // begin() first (clearing bonds needs NimBLE); bonds clear before the screen says so.
@@ -144,7 +159,7 @@ void setup() {
       kBondHoldMs,
       [](uint32_t remaining) {
 #if FEATURE_DISPLAY
-        display.holdProgress("BONDS", remaining, remaining == 0);
+        disp.holdProgress("BONDS", remaining, remaining == 0);
 #endif
         (void)remaining;
       },
