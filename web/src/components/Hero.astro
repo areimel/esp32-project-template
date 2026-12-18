@@ -1,7 +1,10 @@
 ---
-/* Classes: hero, eyebrow, muted, lineup, lineup-row, lineup-item, board-meta */
+/* Classes: hero, eyebrow, muted, lineup, lineup-live, lineup-flat, lineup-item, board-meta */
+import Device3D from "./Device3D.astro";
 import DeviceScreen from "./DeviceScreen.astro";
 import { site } from "../content/site";
+import { devices } from "../lib/device3d/devices";
+import { splitLineup } from "../lib/lineup";
 import { screenFor } from "../lib/screens";
 interface Props {
   name: string;
@@ -10,7 +13,15 @@ interface Props {
   version?: string;
 }
 const { name, tagline, description, version } = Astro.props;
-const screens = site.lineup.filter(({ id }) => screenFor(id));
+const { live, flat } = splitLineup(site.lineup, (id) => id in devices, (id) => !!screenFor(id));
+const flatWidth = flat.reduce((sum, { id }) => sum + (screenFor(id)?.width ?? 0), 0);
+const note = [
+  site.lineupNote,
+  live.length > 0 && site.lineupModelNote,
+  flat.length > 1 && site.lineupFlatNote,
+]
+  .filter(Boolean)
+  .join(" ");
 ---
 
 <section class="hero" aria-labelledby="page-title">
@@ -20,17 +31,29 @@ const screens = site.lineup.filter(({ id }) => screenFor(id));
   <p class="muted">{description}</p>
 </section>
 {
-  screens.length > 0 && (
+  live.length + flat.length > 0 && (
     <figure class="lineup">
-      <div class="lineup-row">
-        {screens.map(({ id, label, round }) => (
-          <div class="lineup-item">
-            <DeviceScreen id={id} round={round} alt={`Simulated status screen on the ${label}`} />
-            <span class="board-meta">{label}</span>
-          </div>
-        ))}
-      </div>
-      <figcaption class="muted">{site.lineupNote}</figcaption>
+      {live.length > 0 && (
+        <div class="lineup-live">
+          {live.map(({ id, label }) => (
+            <div class="lineup-item">
+              <Device3D device={id} alt={`its simulated status screen`} />
+              <span class="board-meta">{label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {flat.length > 0 && (
+        <div class="lineup-flat" style={`--total:${flatWidth}`}>
+          {flat.map(({ id, label, round }) => (
+            <div class="lineup-item">
+              <DeviceScreen id={id} round={round} alt={`Simulated status screen on the ${label}`} />
+              <span class="board-meta">{label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <figcaption class="muted">{note}</figcaption>
     </figure>
   )
 }

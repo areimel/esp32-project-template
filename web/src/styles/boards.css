@@ -14,36 +14,52 @@
   height: 100%;
 }
 
-/* Every screen is --w pixels times one --px, so their relative sizes are real.
-   1826 and 1026 are the line-up's total panel widths with and without the X4. */
+/* The hero line-up: 3D devices first, one group of two, then flat screens.
+   Flat screens are --w pixels times one --px, so their relative sizes are real. */
 .lineup {
   container-type: inline-size;
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   margin: 0 0 var(--space-6);
 }
-.lineup-row {
-  --px: calc((100cqw - 3 * var(--space-4)) / 1826);
+.lineup-live,
+.lineup-flat {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--space-4);
+  justify-content: center;
+  gap: var(--space-4) var(--space-5);
+}
+.lineup-live .lineup-item {
+  justify-items: stretch;
+  flex: 1 1 18rem;
+  max-width: 24rem;
+}
+.lineup-live .device3d {
+  --device3d-size: 100%;
+  width: 100%;
 }
 .lineup-item {
   display: grid;
   gap: var(--space-2);
+  justify-items: center;
 }
-.lineup-item .device-screen {
+.lineup-item .board-meta {
+  text-align: center;
+}
+.lineup-flat {
+  --px: min(0.4px, calc((100cqw - var(--space-5)) / var(--total)));
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.lineup-flat .device-screen {
   width: calc(var(--w) * var(--px));
 }
 .lineup figcaption {
   max-width: 48rem;
+  margin-inline: auto;
   font-size: var(--text-sm);
-}
-@container (max-width: 640px) {
-  .lineup-row {
-    --px: calc((100cqw - 2 * var(--space-4) - 1px) / 1026);
-  }
+  text-align: center;
 }
 
 board-picker {
