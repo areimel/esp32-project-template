@@ -25,9 +25,10 @@ class BoardValidationTests(unittest.TestCase):
                 validate_board(board_id, board)
 
     def test_required_boards_exist(self):
-        for board_id in ("cyd", "cyd2usb", "cydusbc", "jc2432w328", "stopwatch", "x4"):
+        for board_id in ("cyd", "cyd2usb", "cydusbc", "jc2432w328", "nmtv", "stopwatch", "x4"):
             self.assertIn(board_id, BOARDS)
         self.assertIs(BOARDS["x4"]["installer"], False)
+        self.assertIs(BOARDS["nmtv"]["installer"], False)
 
     def test_unknown_keys(self):
         board = cyd2usb()
@@ -81,6 +82,42 @@ class BoardValidationTests(unittest.TestCase):
         board = copy.deepcopy(BOARDS["sticks3"])
         board["m5_board"] = "bad name"
         self.rejected(board, "m5_board", "sticks3")
+
+
+class TouchPadSchemaTests(unittest.TestCase):
+    def nmtv(self, edit=lambda r: None):
+        row = copy.deepcopy(BOARDS["nmtv"])
+        edit(row)
+        return row
+
+    def bad(self, edit, path):
+        with self.assertRaises(ConfigError) as caught:
+            validate_board("nmtv", self.nmtv(edit))
+        self.assertIn(path, str(caught.exception))
+
+    def test_valid_pads(self):
+        validate_board("nmtv", self.nmtv(lambda r: r.update(touch_pads=[32, 33, 4])))
+        validate_board("nmtv", self.nmtv(lambda r: r.update(touch_pads=[])))
+
+    def test_pad_pins_must_be_touch_capable(self):
+        self.bad(lambda r: r.update(touch_pads=[34]), "boards.nmtv.touch_pads[0]")
+        self.bad(lambda r: r.update(touch_pads=[32, 5]), "boards.nmtv.touch_pads[1]")
+        self.bad(lambda r: r.update(touch_pads=[32, 32]), "boards.nmtv.touch_pads")
+        self.bad(lambda r: r.update(touch_pads=["32"]), "boards.nmtv.touch_pads")
+
+    def test_pads_need_esp32_and_lgfx(self):
+        self.bad(lambda r: r.update(chip="ESP32-S3"), "boards.nmtv.touch_pads")
+        row = copy.deepcopy(BOARDS["esp32"])
+        row["touch_pads"] = [32]
+        with self.assertRaises(ConfigError) as caught:
+            validate_board("esp32", row)
+        self.assertIn("boards.esp32.touch_pads", str(caught.exception))
+
+    def test_panel_power_keys(self):
+        self.bad(lambda r: r["panel"]["power"].pop("pin"), "boards.nmtv.panel.power.pin")
+        self.bad(lambda r: r["panel"]["power"].pop("active_high"), "boards.nmtv.panel.power.active_high")
+        self.bad(lambda r: r["panel"]["power"].update(extra=1), "boards.nmtv.panel.power.extra")
+        validate_board("nmtv", self.nmtv(lambda r: r["panel"].pop("power")))
 
 
 class DriverSchemaTests(unittest.TestCase):
@@ -150,10 +187,23 @@ class BoardDefinesTests(unittest.TestCase):
             "BOARD_TOUCH_CALIBRATION_X_MIN": 300, "BOARD_TOUCH_CALIBRATION_X_MAX": 3900,
             "BOARD_TOUCH_CALIBRATION_Y_MIN": 3900, "BOARD_TOUCH_CALIBRATION_Y_MAX": 300,
             "BOARD_SD_CS": 5, "BOARD_SD_SCK": 18, "BOARD_SD_MISO": 19, "BOARD_SD_MOSI": 23,
+            "BOARD_TOUCH_PADS": 0, "BOARD_PANEL_POWER_PIN": -1, "BOARD_PANEL_POWER_ACTIVE_HIGH": 0,
         }
         self.assertEqual(d, expected)
         self.assertNotIn("BOARD_BUTTON_PINS", d)
         self.assertNotIn("BOARD_M5_BOARD", d)
+
+    def test_nmtv_macros(self):
+        d = self.defines("nmtv")
+        self.assertEqual((d["BOARD_BUTTON_COUNT"], d["BOARD_PHYSICAL_BUTTONS"], d["BOARD_HOLD_BUTTONS"]), (1, 1, 1))
+        self.assertEqual((d["BOARD_TOUCH_PADS"], d["BOARD_TOUCH_PAD_PINS"]), (1, "{32}"))
+        self.assertEqual((d["BOARD_HAS_TOUCH"], d["BOARD_TOUCH_ZONES"]), (0, 0))
+        self.assertEqual((d["BOARD_PANEL_POWER_PIN"], d["BOARD_PANEL_POWER_ACTIVE_HIGH"]), (21, 0))
+        self.assertEqual((d["BOARD_PANEL_SPI_MISO"], d["BOARD_PANEL_SPI_RST"]), (-1, -1))
+        self.assertEqual((d["BOARD_PANEL_BACKLIGHT_PIN"], d["BOARD_PANEL_BACKLIGHT_ACTIVE_HIGH"]), (19, 0))
+        self.assertNotIn("BOARD_BUTTON_PINS", d)
+        self.assertEqual(button_count({"button_pins": [0], "touch_pads": [32]}), 2)
+        self.assertEqual(unused_libs(BOARDS["nmtv"], {}), ["storage", "epd"])
 
     def test_x4_macros(self):
         d = self.defines("x4")
@@ -179,6 +229,7 @@ class BoardDefinesTests(unittest.TestCase):
         self.assertEqual(plain, [
             ("BOARD_DRIVER_GPIO", 1), ("BOARD_BUTTON_COUNT", 1), ("BOARD_PHYSICAL_BUTTONS", 1),
             ("BOARD_TOUCH_ZONES", 0), ("BOARD_HOLD_BUTTONS", 1), ("BOARD_HAS_TOUCH", 0), ("BOARD_BUTTON_PINS", "{0}"),
+            ("BOARD_TOUCH_PADS", 0), ("BOARD_PANEL_POWER_PIN", -1), ("BOARD_PANEL_POWER_ACTIVE_HIGH", 0),
             ("BOARD_LED_PIN", 2), ("BOARD_LED_RGB", 0), ("BOARD_LED_ACTIVE_LOW", 0),
             ("BOARD_HAS_DISPLAY", 0), ("BOARD_DISPLAY_W", 0), ("BOARD_DISPLAY_H", 0),
             ("BOARD_DISPLAY_ROUND", 0), ("BOARD_DISPLAY_MONO", 0), ("BOARD_HAS_BATTERY", 0),

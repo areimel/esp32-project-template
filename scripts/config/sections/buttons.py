@@ -9,7 +9,7 @@ MAX_LABEL = 10
 
 
 def physical_buttons(board):
-    return board.get("buttons") or len(board.get("button_pins", []))
+    return board.get("buttons") or len(board.get("button_pins", [])) + len(board.get("touch_pads", []))
 
 
 def button_count(board):

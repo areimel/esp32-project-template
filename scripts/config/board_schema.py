@@ -22,14 +22,16 @@ TOUCH_TYPES = {
 }
 SCHEMA = {
     "label": (str, True), "chip": (("enum", CHIPS), True), "driver": (("enum", DRIVERS), True),
-    "buttons": (int, False), "button_pins": ("pins", False), "touch_zones": (int, False),
+    "buttons": (int, False), "button_pins": ("pins", False), "touch_pads": ("pins", False),
+    "touch_zones": (int, False),
     "m5_board": (str, False), "rotation": (int, False), "battery": (bool, True),
     "installer": (bool, False), "display": ("display", True),
     "led": ({"pin": (int, True), "rgb": (bool, False), "active_low": (bool, False)}, False),
     "panel": ({"type": (str, True), "invert": (bool, False), "bgr": (bool, False),
                "rotation": (int, False), "width": (int, False), "height": (int, False),
                "busy": (int, False), "spi": (SPI, True),
-               "backlight": ({"pin": (int, True), "active_high": (bool, True)}, False)}, False),
+               "backlight": ({"pin": (int, True), "active_high": (bool, True)}, False),
+               "power": ({"pin": (int, True), "active_high": (bool, True)}, False)}, False),
     "touch": ("touch", False),
     "sd": ({"cs": (int, True), "sck": (int, False), "miso": (int, False), "mosi": (int, False),
             "shared_spi": (bool, False)}, False),
@@ -41,6 +43,9 @@ DRIVER_NEEDS = {"lgfx": ("panel", "display"), "m5": ("buttons", "m5_board"),
 # What each display driver's C++ reads: panel types it implements and nested keys it needs.
 PANEL_TYPES = {"lgfx": ("ili9341", "st7789"), "xteink": ("ssd1677",)}
 PANEL_NEEDS = {"lgfx": ("width", "height", "backlight", "spi.host"), "xteink": ("busy",)}
+# ESP32 GPIOs wired to a capacitive touch channel (T0, T2..T9); BoardLgfx.cpp reads them with touchRead().
+TOUCH_PAD_GPIOS = (0, 2, 4, 12, 13, 14, 15, 27, 32, 33)
+TOUCH_PAD_DRIVERS = ("lgfx",)
 XTEINK_BUTTONS = 7  # BoardXteink.cpp decodes exactly these: two ADC ladders plus the power key
 
 
@@ -60,6 +65,20 @@ def _check_panel(board, path):
         raise ConfigError(f"{path}.panel.spi.host", "must be 2 or 3")
     if driver == "xteink" and board["buttons"] != XTEINK_BUTTONS:
         raise ConfigError(f"{path}.buttons", f"driver xteink has {XTEINK_BUTTONS} buttons")
+
+
+def _check_touch_pads(board, path):
+    pads = board.get("touch_pads")
+    if pads is None:
+        return
+    where = f"{path}.touch_pads"
+    if board["chip"] != "ESP32" or board["driver"] not in TOUCH_PAD_DRIVERS:
+        raise ConfigError(where, f"needs chip ESP32 and driver {list(TOUCH_PAD_DRIVERS)}")
+    for index, pin in enumerate(pads):
+        if pin not in TOUCH_PAD_GPIOS:
+            raise ConfigError(f"{where}[{index}]", f"GPIO {pin} has no touch channel; use one of {list(TOUCH_PAD_GPIOS)}")
+    if len(set(pads)) != len(pads):
+        raise ConfigError(where, "pins must be unique")
 
 
 def _kind_ok(value, kind):
@@ -139,6 +158,7 @@ def validate_board(board_id, board):
                          (f"{path}.panel.rotation", (board.get("panel") or {}).get("rotation", 0))):
         if value not in range(4):
             raise ConfigError(where, "must be 0, 1, 2 or 3")
+    _check_touch_pads(board, path)
     if board.get("touch_zones", 0) < 0:
         raise ConfigError(f"{path}.touch_zones", "must not be negative")
     if board.get("touch_zones", 0) > 0:

@@ -4,6 +4,7 @@
 #include <lgfx/v1/panel/Panel_ST7789.hpp>
 #include <lgfx/v1/touch/Touch_CSTxxx.hpp>
 #include "Panel_ILI9341.h"
+#include "TouchPad.h"
 #include "TouchZones.h"
 #include "Touch_XPT2046.h"
 
@@ -60,7 +61,7 @@ class Device : public lgfx::LGFX_Device {
       c.offset_rotation = BOARD_PANEL_ROTATION;
       c.dummy_read_pixel = kDummyReadPixel;
       c.dummy_read_bits = 1;
-      c.readable = true;
+      c.readable = BOARD_PANEL_SPI_MISO >= 0;  // write-only panels (MISO not wired) cannot be read back
       c.invert = BOARD_PANEL_INVERT;
       c.rgb_order = !BOARD_PANEL_BGR;  // lgfx rgb_order=false is the BGR panel wiring the table calls bgr
       c.dlen_16bit = false;
@@ -117,8 +118,21 @@ class Device : public lgfx::LGFX_Device {
 };
 
 Device lcd;
-#if BOARD_PHYSICAL_BUTTONS > 0
+#ifdef BOARD_BUTTON_PINS
 constexpr uint8_t kPins[] = BOARD_BUTTON_PINS;  // active-low, INPUT_PULLUP
+constexpr uint8_t kPinCount = sizeof(kPins);
+#else
+constexpr uint8_t kPins[1] = {0};  // unused: this board has no button pins
+constexpr uint8_t kPinCount = 0;
+#endif
+#if BOARD_TOUCH_PADS > 0
+// Capacitive pads follow the button pins as physical buttons. touchRead() drops when touched;
+// TouchPad.h turns that into a press. Pad thresholds are unverified on hardware.
+constexpr uint8_t kPadPins[] = BOARD_TOUCH_PAD_PINS;
+constexpr uint8_t kPadSamples = 16;
+constexpr uint32_t kPadPollMs = 10;
+TouchPad pads[BOARD_TOUCH_PADS];
+uint32_t lastPadPoll = 0;
 #endif
 #if BOARD_HAS_TOUCH
 board::TouchPoint cached = {false, 0, 0};
@@ -127,11 +141,24 @@ board::TouchPoint cached = {false, 0, 0};
 
 namespace board {
 void begin(uint8_t brightness) {
+#if BOARD_PANEL_POWER_PIN >= 0
+  // Panel supply enable (TFT_EN on the NM-TV-154), driven before the panel is initialised.
+  pinMode(BOARD_PANEL_POWER_PIN, OUTPUT);
+  digitalWrite(BOARD_PANEL_POWER_PIN, BOARD_PANEL_POWER_ACTIVE_HIGH ? HIGH : LOW);
+  delay(20);
+#endif
   lcd.init();
   lcd.setRotation(BOARD_ROTATION);
   lcd.setBrightness(brightness);
-#if BOARD_PHYSICAL_BUTTONS > 0
-  for (uint8_t pin : kPins) pinMode(pin, INPUT_PULLUP);
+  for (uint8_t i = 0; i < kPinCount; ++i) pinMode(kPins[i], INPUT_PULLUP);
+#if BOARD_TOUCH_PADS > 0
+  // Idle baseline from the first reads; keep a finger off the pad while booting (a touched
+  // pad is recovered by TouchPad::update, but a boot-hold needs the pad to read idle first).
+  for (uint8_t p = 0; p < BOARD_TOUCH_PADS; ++p)
+    for (uint8_t n = 0; n < kPadSamples; ++n) {
+      pads[p].calibrate(uint16_t(touchRead(kPadPins[p])));
+      delay(2);
+    }
 #endif
 #if BOARD_LED_PIN >= 0
   // The CYD RGB LED has two more channels (pins 16 and 17) that float on unless driven
@@ -142,6 +169,12 @@ void begin(uint8_t brightness) {
 }
 
 void update() {
+#if BOARD_TOUCH_PADS > 0
+  if (millis() - lastPadPoll >= kPadPollMs) {
+    lastPadPoll = millis();
+    for (uint8_t p = 0; p < BOARD_TOUCH_PADS; ++p) pads[p].update(uint16_t(touchRead(kPadPins[p])));
+  }
+#endif
 #if BOARD_HAS_TOUCH
   int32_t x = 0, y = 0;
   cached.down = lcd.getTouch(&x, &y);
@@ -155,8 +188,9 @@ void update() {
 uint8_t buttonCount() { return BOARD_BUTTON_COUNT; }
 
 bool isPressed(uint8_t i) {
-#if BOARD_PHYSICAL_BUTTONS > 0
-  if (i < BOARD_PHYSICAL_BUTTONS) return digitalRead(kPins[i]) == LOW;
+  if (i < kPinCount) return digitalRead(kPins[i]) == LOW;
+#if BOARD_TOUCH_PADS > 0
+  if (i >= kPinCount && i < kPinCount + BOARD_TOUCH_PADS) return pads[i - kPinCount].pressed();
 #endif
 #if BOARD_HAS_TOUCH
   if (i >= BOARD_PHYSICAL_BUTTONS && cached.down)
@@ -190,6 +224,10 @@ display::Screen& screen() {
 
 #if BOARD_HAS_TOUCH
 TouchPoint touch() { return cached; }
+#endif
+#if BOARD_TOUCH_PADS > 0
+uint16_t touchPadRaw(uint8_t pad) { return pad < BOARD_TOUCH_PADS ? pads[pad].lastRaw() : 0; }
+uint16_t touchPadBaseline(uint8_t pad) { return pad < BOARD_TOUCH_PADS ? pads[pad].baseline() : 0; }
 #endif
 }  // namespace board
 #endif  // BOARD_DRIVER_LGFX
