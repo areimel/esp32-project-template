@@ -7,9 +7,10 @@ that one file, and a static site installs the firmware from the browser with
 ESP Web Tools.
 
 Hardware behavior is almost entirely unverified. One boot of the default app
-has been observed on a Stick-S3 over USB serial (details in [TODO.md](TODO.md));
-everything else, on every board, is pending and listed there. The CYD,
-StopWatch, XTEINK X4 and NM-TV-154 boards have been compiled only.
+has been observed on a Stick-S3 over USB serial, and the NM-TV-154's screen,
+touch pad, WiFi, NTP and weather were seen working on one unit (details in
+[TODO.md](TODO.md)); everything else, on every board, is pending and listed
+there. The CYD, StopWatch and XTEINK X4 boards have been compiled only.
 
 ## Quick start
 
@@ -48,11 +49,11 @@ the first build, serial output, pairing and WiFi.
 | `nmtv-clock` | NM-TV-154 running the desk clock example | ESP32 | 1 touch pad | 240x240 | no | no |
 | `native`, `sim` | Host unit tests, host screenshots | - | - | - | - | - |
 
-Only the Stick-S3 has ever run the firmware. The other new boards compile; see
+Only the Stick-S3 and the NM-TV-154 have run the firmware. The other new boards compile; see
 [docs/boards.md](docs/boards.md#what-is-verified) and the simulated
 [screenshots](docs/boards.md#screenshots-simulated). The X4 is built in CI but
 never put in the web installer, and needs a backup before a first flash. The
-NM-TV-154 is licensed stock firmware: [back it up first](docs/hardware/nmtv.md#4-backup-and-restore-do-this-first).
+NM-TV-154 ships with licensed stock firmware and a web install erases it: [back it up first](docs/hardware/nmtv.md#4-backup-and-restore-do-this-first).
 
 Pins, memory, flash facts and add-a-board steps are in
 [docs/boards.md](docs/boards.md). `sticks3-macro` builds

@@ -53,6 +53,7 @@ export const site = {
       note: "These boards look alike but need different builds, and the installer cannot tell them apart. Check the USB ports and the model number on the back first.",
       ids: ["cyd", "cyd2usb", "cydusbc", "jc2432w328"],
     },
+    { title: "Desk clocks", ids: ["nmtv"] },
     { title: "Dev boards", ids: ["esp32s3", "esp32c3", "esp32"] },
   ] as Family[],
   /** How to recognise a board, where its name is not enough. */
@@ -64,11 +65,12 @@ export const site = {
     cydusbc:
       "USB-C only, with an ESP32-2432S028 model number. This build is a best guess for that version.",
     jc2432w328: "USB-C only, with a JC2432W328 model number.",
+    nmtv: "Sold as an NMMiner or NerdMiner NM-TV 1.54-inch desk clock, with a square 240x240 screen, a touch pad on top and a CH340 USB chip. Installing replaces its licensed NMMiner firmware for good unless a full flash backup was saved first.",
   } as Record<string, string>,
   /** What has been observed on hardware (TODO.md). Boards not listed are untested. */
   observed: {
     sticks3: "Seen to boot; nothing else checked",
-    nmtv: "Compiled only. The chip and flash were read over USB; the screen and touch are not checked",
+    nmtv: "Screen, colours and touch pad seen working; Bluetooth not checked",
   } as Record<string, string>,
   /** Boards the packager leaves out (installer: false), so index.json has no facts for them. */
   manualBoards: [
@@ -87,22 +89,6 @@ export const site = {
       warning:
         "Before flashing one by hand, check that its USB port is not locked and save a full 16 MB backup. Then write only the app, at 0x10000.",
       guide: "docs/flashing-and-ota.md#xteink-x4-no-web-installer",
-    },
-    {
-      id: "nmtv",
-      label: "NMTech NM-TV-154",
-      chip: "ESP32",
-      buttons: 1,
-      touchZones: 0,
-      touch: true,
-      display: { width: 240, height: 240, round: false, mono: false },
-      sd: false,
-      battery: false,
-      reason:
-        "This page cannot install on the NM-TV-154 yet. The board came with licensed NMMiner firmware, and flashing removes it. The screen and touch have not been checked on hardware, so the browser installer is off.",
-      warning:
-        "Before the first flash, back up all 4 MB of flash and keep the file. Restoring that file is the only way back to the stock firmware.",
-      guide: "docs/hardware/nmtv.md",
     },
   ] as (BoardFacts & Record<"id" | "label" | "reason" | "warning" | "guide", string>)[],
   features: [

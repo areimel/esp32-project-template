@@ -111,12 +111,12 @@ cydusbc:
     calibration: {x_min: 300, x_max: 3900, y_min: 400, y_max: 3900}  # unverified, per-unit
   sd: {cs: 5, sck: 18, miso: 19, mosi: 23}
 
-# NMTech NM-TV-154 (vendor schematic; every pin and panel flag is unverified on hardware).
+# NMTech NM-TV-154 (pins from the vendor schematic; screen and touch confirmed 2026-12-21).
 # ESP32-WROOM-32E-N4: 4 MB flash, no PSRAM. ST7789 240x240 on HSPI, write-only (MISO not
 # wired), reset tied to chip EN. Backlight IO19 and panel power IO21 (TFT_EN) are active low.
 # The only input is one capacitive pad on IO32 (touch T9, reads LOW when touched); BOOT (IO0)
-# is a strapping pin and not used. No battery, LED or SD. installer stays false until the
-# screen and touch are confirmed on a real unit.
+# is a strapping pin and not used. No battery, LED or SD. The screen and touch were
+# confirmed 2026-12-21; installing replaces the licensed stock NMMiner firmware.
 nmtv:
   label: "NMTech NM-TV-154 (ST7789)"
   chip: ESP32
@@ -126,7 +126,7 @@ nmtv:
   rotation: 0
   display: {width: 240, height: 240}
   battery: false
-  installer: false
+  installer: true
   panel:
     type: st7789
     invert: true      # observed 2026-12-21: correct (dark background)

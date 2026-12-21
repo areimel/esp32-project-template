@@ -3,8 +3,9 @@
 Reference for the `nmtv` board row and the `nmtv-clock` example
 ([examples/desk-clock](../../examples/desk-clock/README.md)). It was written
 from a unit in hand, a vendor schematic and the vendor's developer article.
-**Only the identification facts were observed. The panel, backlight, panel power
-and touch pad have not been observed with this firmware.** See
+**On one unit (2026-12-21) the screen, colours, touch pad, WiFi, NTP and the
+weather fetch were seen working with this firmware.** Bluetooth, Improv, OTA
+and the web installer flow were not checked. See
 [Not verified on hardware](#not-verified-on-hardware).
 
 ## 1. Which board do I have?
@@ -30,10 +31,10 @@ the stock firmware, and the only way back is to write back a full flash backup
 | Flash | 4 MB (manufacturer 0x68, device 0x4016) | observed, esptool, 2026-12-21 |
 | PSRAM | none | schematic (the -N4 module has none) |
 | USB serial | CH340, USB ID 1a86:7523 | observed, USB ID |
-| Display | 1.54" ST7789, 240x240 colour, SPI | schematic |
-| Touch | one capacitive pad "TC" on IO32 (touch channel T9) | schematic |
-| Backlight | IO19, active low | schematic |
-| Panel power | IO21, active low | schematic |
+| Display | 1.54" ST7789, 240x240 colour, SPI | schematic; working, observed 2026-12-21 |
+| Touch | one capacitive pad "TC" on IO32 (touch channel T9) | schematic; working, observed 2026-12-21 |
+| Backlight | IO19, active low | schematic; working, observed 2026-12-21 |
+| Panel power | IO21, active low | schematic; screen works, so effectively confirmed 2026-12-21 |
 | Buzzer, speaker, I2S | none | schematic |
 | SD card | none | schematic |
 | Battery | none | schematic |
@@ -59,8 +60,8 @@ about 1.9 MB each. Flashing it replaces the stock partition table.
 
 ## 3. Pin table
 
-Pins are from the vendor schematic. None of them has been checked against a
-running board. The `nmtv` row in [boards/boards.yaml](../../boards/boards.yaml)
+Pins are from the vendor schematic. The panel, backlight, panel power and
+touch pins work on a running board (2026-12-21); IO39 is untested. The `nmtv` row in [boards/boards.yaml](../../boards/boards.yaml)
 holds the same values.
 
 | Function | GPIO | Notes |
@@ -77,7 +78,17 @@ holds the same values.
 | BOOT | 0 | strapping pin; the template does not use it as a button |
 | Unknown net | 39 | net `VN`; not used |
 
-The panel is driven at 40 MHz (`spi.hz`). That figure is unverified too.
+The panel is driven at 40 MHz (`spi.hz`) and worked at that clock on the
+observed unit.
+
+### Observed panel and touch settings (2026-12-21)
+
+- **Colour order:** with `bgr: false` orange showed as blue, so the row sets
+  `bgr: true`. `invert: true` and `rotation: 0` gave an upright, correctly
+  coloured screen.
+- **Touch readings** (`touchRead` on IO32): idle about 1880, a finger about 1430
+  to 1470, a drop of about 23%. The press threshold is 12%
+  (`lib/input/src/TouchPad.h`). One unit only; other units may read differently.
 
 ## 4. Backup and restore (do this first)
 
@@ -104,9 +115,12 @@ everything that was read, including the stock firmware:
 esptool --port <port> write-flash 0x0 nmtv_stock_full.bin
 ```
 
-Do not erase flash. Do not flash the `nmtv` or `nmtv-clock` env until a
-backup exists and its hash is recorded. The `nmtv` row has `installer: false`,
-so the web installer does not offer this board.
+Do not erase flash yourself. Do not flash the `nmtv` or `nmtv-clock` env until
+a backup exists and its hash is recorded. The `nmtv` row has `installer: true`,
+so the web installer offers this board. **A new install through the web
+installer erases flash (`new_install_prompt_erase`), which removes the stock
+NMMiner firmware.** Take the backup first; writing it back is the only way to
+restore the stock firmware.
 
 ## 5. Build and flash the template
 
@@ -123,23 +137,23 @@ port first and close serial monitors.
 
 ## 6. Not verified on hardware
 
-Everything below is pending until a person has run the firmware on their unit
-and recorded the result in [TODO.md](../../TODO.md#nm-tv-154):
+Observed 2026-12-21 (the user looking at the device, Claude over USB serial):
+the screen, colours, touch pad, all seven clock faces, WiFi, NTP and the
+weather fetch. The rest is pending and recorded in
+[TODO.md](../../TODO.md#nm-tv-154-nmtv):
 
-- Panel colours, orientation, inversion and BGR order (`panel.invert`,
-  `panel.bgr`, `panel.rotation`).
-- Backlight and panel-power polarity (IO19 and IO21, both active low).
-- Panel SPI clock (40 MHz).
-- Touch pad on IO32: raw reading, baseline, press, release, double and long
-  press.
-- The `nmtv-clock` screens and the WiFi, NTP and weather features that depend
-  on them.
-- Any use of net `VN` (IO39).
+- Bluetooth pairing and typing, and the hold-at-boot bond reset, in the
+  default `nmtv` app.
+- Improv Serial provisioning from the web installer, OTA, and the web
+  installer flow itself.
+- Remembering the last face and the 12/24 h choice across a reboot.
+- Long-run stability of the 40 MHz panel clock.
+- Any use of net `VN` (IO39), which is schematic-only.
+- Power draw. No battery-life claim is made, and there is no battery.
 - Battery life: no claim is made and none can be made, because there is no
   battery.
 
-Compiling is the only thing checked for `nmtv` and `nmtv-clock`. A simulated
-screen is not a display result.
+A simulated screen is not a display result.
 
 ## 7. Sources
 

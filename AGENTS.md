@@ -68,8 +68,9 @@
   missed input and reconnect delay.
 - **Hardware claims:** report hardware behavior as pending unless observed.
   Compile success is the only claim for `esp32c3`, `esp32`, `stopwatch`,
-  `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4`, `nmtv` and `nmtv-clock`.
-  A simulated PNG is not
+  `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328` and `x4`. On `nmtv` and `nmtv-clock` the screen, touch pad,
+  WiFi, NTP and weather were observed on one unit (2026-12-21); BLE, Improv
+  and OTA there stay pending. A simulated PNG is not
   display rendering. Make no battery
   life claims.
 

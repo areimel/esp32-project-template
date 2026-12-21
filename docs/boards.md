@@ -105,7 +105,7 @@ next to BLE and WiFi on a classic ESP32 is unknown until it runs on hardware.
 | `sticks3` | Compiles. One boot observed over USB serial (see [../TODO.md](../TODO.md#observed)); display, pairing, typing, buttons and everything else pending |
 | `esp32s3`, `esp32c3`, `esp32` | Compiles. No hardware behavior has been observed |
 | `stopwatch`, `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4` | Compiles only. Nothing has run on hardware: panel, colours, touch, buttons, SD and power are all pending |
-| `nmtv`, `nmtv-clock` | Compiles only. The chip, flash and USB facts were read with esptool; nothing has run on the panel, backlight, panel power or touch pad |
+| `nmtv`, `nmtv-clock` | Compiles. On one unit (2026-12-21) the screen, colours, touch pad, WiFi, NTP and weather were seen working and the default app booted; Bluetooth, Improv, OTA and the web installer flow are pending |
 | `native` | Unit tests pass on the host |
 | `sim` | Renders the real display code to PNG on the host; it says nothing about the panel |
 
@@ -181,9 +181,10 @@ The stock firmware is licensed to the device, and flashing removes it: take the
 full 4 MB backup described there before the first flash. The board has one
 capacitive touch pad on GPIO 32 and no other input, so it uses the 1-button
 rules above: the pad is button 0, and holding it for 5 s at boot clears
-bonds. The `nmtv` row has `installer: false`, so it is not in the web
-installer until the panel and touch are confirmed on a unit. Panel polarity,
-colour order and the touch threshold are unverified; the settings are in
+bonds. The `nmtv` row has `installer: true`: the screen and touch were
+confirmed on one unit on 2026-12-21, but Bluetooth, Improv and OTA were not
+checked. The web installer erases flash on a new install, so take the backup
+first. The panel needed `bgr: true`; the settings are in
 `boards/boards.yaml`. `nmtv-clock` is the board-agnostic
 [desk clock example](../examples/desk-clock/README.md).
 

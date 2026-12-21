@@ -8,9 +8,11 @@ layout, so another display board can run it with a new env.
 Built by env `nmtv-clock` on the NMTech NM-TV-154 (`nmtv`, 240x240 ST7789).
 See [docs/hardware/nmtv.md](../../docs/hardware/nmtv.md) for the board.
 
-**Status: pending hardware verification.** The env compiles and the pure logic
-has host tests. Nothing here has been seen on the panel, the touch pad, WiFi,
-NTP, the weather service or OTA. Each item is listed in
+**Status: observed on one unit.** On 2026-12-21 the user saw all seven faces,
+tap, double tap and the long-press actions work on an NM-TV-154, and the
+firmware connected to WiFi, synced NTP and fetched weather (checked over USB
+serial). Not yet checked: Improv provisioning, OTA, remembering the last face
+across a reboot and the stale-weather age. Each item is listed in
 [TODO.md](../../TODO.md#nm-tv-154-nmtv). A simulated screen is not a display
 result.
 
@@ -85,7 +87,7 @@ Back up the stock firmware before the first upload. The board's licence and
 the restore command are in [docs/hardware/nmtv.md](../../docs/hardware/nmtv.md#4-backup-and-restore-do-this-first).
 
 The example is not in the web installer (no `index.json` entry), like
-`sticks3-macro`. WiFi is provisioned over Improv Serial from a serial client;
+`sticks3-macro`; the board's default app is. WiFi is provisioned over Improv Serial from a serial client;
 development builds may also take dev WiFi credentials from `secrets.yaml`.
 
 ## Testing
