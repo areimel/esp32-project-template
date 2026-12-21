@@ -12,7 +12,8 @@ except ImportError as exc:
         "using the Python environment that runs PlatformIO."
     ) from exc
 
-SECRET_KEYS = ("ota_password", "wifi_ssid", "wifi_password")
+# weather_lat / weather_lon are decimal degrees, quoted as strings (see secrets.example.yaml).
+SECRET_KEYS = ("ota_password", "wifi_ssid", "wifi_password", "weather_lat", "weather_lon")
 
 
 class ConfigError(ValueError):
@@ -135,7 +136,10 @@ def _load_module(path, name):
 
 
 def load_sections(data, base=Path(".")):
-    """Built-in section modules plus the optional `schema:` module (relative to `base`)."""
+    """Built-in section modules plus the optional `schema:` module (relative to `base`).
+
+    A schema module is one section (module-level KEY, validate, emit...) or, when it
+    defines `SECTIONS`, a list of section objects with those same attributes."""
     from config import sections
 
     modules = list(sections.BUILTIN)
@@ -146,5 +150,6 @@ def load_sections(data, base=Path(".")):
         path = Path(base) / schema
         if not path.is_file():
             raise ConfigError("schema", f"{path} not found")
-        modules.append(_load_module(path, "config_schema"))
+        module = _load_module(path, "config_schema")
+        modules.extend(getattr(module, "SECTIONS", None) or [module])
     return modules
