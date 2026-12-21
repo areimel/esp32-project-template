@@ -3,15 +3,15 @@
 
 // One capacitive touch pad read as a raw number. Pure and header-only (no Arduino includes) so
 // it is host-tested. On the ESP32 touchRead() DROPS when a finger is on the pad, so "pressed"
-// means the reading fell well below its idle baseline. The percentages are unverified on
-// hardware; tune them per unit if the pad chatters or misses.
+// means the reading fell well below its idle baseline. Measured on an NM-TV-154 (IO32): idle
+// noise about 0.5%, a finger about -23%; 12% sits well between the two.
 //
 //   calibrate(raw) x N at boot -> baseline = average of the samples
 //   update(raw)                -> true while pressed (called every ~10 ms)
 class TouchPad {
  public:
-  static constexpr uint8_t kDropPct = 25;  // press: reading < baseline * 75%
-  // Release needs reading > baseline * 87.5% (half the drop), so a reading hovering at the
+  static constexpr uint8_t kDropPct = 12;  // press: reading < baseline * 88%
+  // Release needs reading > baseline * 94% (half the drop), so a reading hovering at the
   // press line cannot chatter.
 
   void calibrate(uint16_t raw) {

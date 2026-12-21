@@ -5,7 +5,7 @@
 void setUp() {}
 void tearDown() {}
 
-// Idle baseline 60 -> press below 45, release above 52 (integer maths on 75% / 87.5%).
+// Idle baseline 60 -> press below 52, release above 56 (integer maths on 88% / 94%).
 static TouchPad calibrated(uint16_t idle = 60) {
   TouchPad pad;
   for (int i = 0; i < 16; ++i) pad.calibrate(idle);
@@ -28,12 +28,12 @@ void test_idle_noise_is_not_a_press() {
 
 void test_press_and_release_with_hysteresis() {
   TouchPad pad = calibrated();
-  TEST_ASSERT_FALSE(pad.update(46));
-  TEST_ASSERT_TRUE(pad.update(44));
-  TEST_ASSERT_TRUE(pad.update(50));   // between the lines: stays pressed
-  TEST_ASSERT_TRUE(pad.update(52));
-  TEST_ASSERT_FALSE(pad.update(53));  // above the release line
-  TEST_ASSERT_FALSE(pad.update(46));  // above the press line again: still released
+  TEST_ASSERT_FALSE(pad.update(53));
+  TEST_ASSERT_TRUE(pad.update(51));
+  TEST_ASSERT_TRUE(pad.update(54));   // between the lines: stays pressed
+  TEST_ASSERT_TRUE(pad.update(56));
+  TEST_ASSERT_FALSE(pad.update(57));  // above the release line
+  TEST_ASSERT_FALSE(pad.update(53));  // above the press line again: still released
 }
 
 void test_no_chatter_near_threshold() {
@@ -41,7 +41,7 @@ void test_no_chatter_near_threshold() {
   int changes = 0;
   bool last = false;
   for (int i = 0; i < 200; ++i) {
-    const bool now = pad.update(i % 2 ? 44 : 49);  // straddles the press line, below release
+    const bool now = pad.update(i % 2 ? 51 : 53);  // straddles the press line, below release
     changes += now != last;
     last = now;
   }
@@ -53,7 +53,7 @@ void test_drift_tracking_while_released() {
   for (int i = 0; i < 4000; ++i) pad.update(66);  // idle level creeps up
   TEST_ASSERT_UINT16_WITHIN(1, 66, pad.baseline());
   TEST_ASSERT_FALSE(pad.update(66));
-  TEST_ASSERT_TRUE(pad.update(46));   // press line moved up with the baseline (49)
+  TEST_ASSERT_TRUE(pad.update(57));   // press line moved up with the baseline (58)
 }
 
 void test_baseline_frozen_while_pressed() {
@@ -68,6 +68,16 @@ void test_touched_at_boot_recovers() {
   TEST_ASSERT_FALSE(pad.update(60));    // lifted: re-baselined upward, never pressed
   TEST_ASSERT_EQUAL_UINT16(60, pad.baseline());
   TEST_ASSERT_TRUE(pad.update(40));     // a real press now works
+}
+
+// Observed on an NM-TV-154 (IO32), 2026-12-21: idle 1873..1884, a finger 1429..1467 (-23%).
+void test_measured_nm_tv_touch() {
+  TouchPad pad = calibrated(1880);
+  for (uint16_t raw : {1884, 1873, 1857, 1884}) TEST_ASSERT_FALSE(pad.update(raw));
+  TEST_ASSERT_TRUE(pad.update(1463));
+  TEST_ASSERT_TRUE(pad.update(1507));
+  TEST_ASSERT_FALSE(pad.update(1874));
+  TEST_ASSERT_TRUE(pad.update(1445));
 }
 
 void test_garbage_readings() {
@@ -95,6 +105,7 @@ int main() {
   RUN_TEST(test_drift_tracking_while_released);
   RUN_TEST(test_baseline_frozen_while_pressed);
   RUN_TEST(test_touched_at_boot_recovers);
+  RUN_TEST(test_measured_nm_tv_touch);
   RUN_TEST(test_garbage_readings);
   return UNITY_END();
 }
