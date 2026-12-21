@@ -33,6 +33,11 @@ size match the env, and close serial monitors. Port names are examples.
   `BLE advertising: Stick-S3 Macro`, `Active profile 1: CLAUDE` and a battery
   reading.
 
+- 2026-12-21, NM-TV-154 (`nmtv`), stock firmware NMMiner v1.8.26, observed by
+  Claude with esptool over USB serial (no template firmware flashed): ESP32-D0WD-V3
+  rev 3.1, 4 MB flash, CH340 USB serial. Panel, backlight, touch and the rest
+  of the pinout are not observed.
+
 Display, pairing, typing, buttons, gestures, the picker, bond reset, Improv
 provisioning, OTA and all other boards remain pending.
 
@@ -158,6 +163,36 @@ Not in the web installer.
 - [ ] SD works with `sd.enabled: true` while the display shares the bus.
 - [ ] Heap headroom with BLE and WiFi on after the 48 KB canvas.
 - [ ] USB CDC still answers after a reset.
+
+## NM-TV-154 (`nmtv`)
+
+Compile-verified only. The chip, flash and USB facts were read with esptool on
+2026-12-21; the pins come from the vendor schematic and are unverified
+([docs/hardware/nmtv.md](docs/hardware/nmtv.md)). Not in the web installer.
+
+- [ ] BEFORE flashing: take the full 4 MB backup and record its sha256
+  (procedure in [docs/hardware/nmtv.md](docs/hardware/nmtv.md#4-backup-and-restore-do-this-first)).
+  The stock firmware is licensed to the device and flashing removes it.
+- [ ] Panel colours and orientation are correct; tune `panel.invert`,
+  `panel.bgr` and `panel.rotation` in `boards/boards.yaml`.
+- [ ] Backlight (IO19) turns on with active-low polarity; brightness has an effect.
+- [ ] Panel power (IO21, active low) is on before the panel initialises.
+- [ ] Panel SPI clock (40 MHz) is stable.
+- [ ] Touch pad on IO32: raw reading and baseline are sensible; single tap,
+  double tap and long press produce the expected actions, with no false press
+  at boot.
+- [ ] Desk clock screens, each in tap order: big digital, analog, word clock,
+  binary and bars, weather, status, about. Long press on each screen does its
+  action (12/24 h toggle, weather refresh, brightness cycle).
+- [ ] The last screen and the 12/24 h choice are remembered across a reboot.
+- [ ] NTP sync sets the time with the POSIX timezone; "SYNCING" shows until it does.
+- [ ] Weather fetch works with `weather_lat` and `weather_lon` from
+  `secrets.yaml`; the stale-data age shows after a failed fetch.
+- [ ] Improv Serial provisioning stores WiFi credentials and the clock reconnects after a reboot.
+- [ ] OTA upload works in a development build (`ota_password` in `secrets.yaml`).
+- [ ] The default `nmtv` app boots and prints its version and button count.
+- [ ] Then, and only after the screen and touch are confirmed on the unit: set
+  `installer: true` in `boards/boards.yaml` and rebuild the installer manifest.
 
 ## `sticks3-macro` (macro clicker example)
 

@@ -8,7 +8,7 @@
   configuration is WiFi credentials provisioned over Improv Serial.
 - Targets are the envs in `platformio.ini`: `sticks3`, `stopwatch`, `esp32s3`,
   `esp32c3`, `esp32`, `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4`,
-  `sticks3-macro`, plus the host envs `native` and `sim`, on the pinned
+  `nmtv`, `sticks3-macro`, `nmtv-clock`, plus the host envs `native` and `sim`, on the pinned
   pioarduino platform (Arduino-ESP32 3.3.x), NimBLE, M5Unified and M5GFX. Do not bump pins without
   a build of every env.
 - Preserve user changes. Do not push commits unless requested. Use a TODO list
@@ -22,9 +22,9 @@
 | Project name, BLE name, module switches, gestures, buttons | `config.yaml` | firmware, web copy, generated headers (`generated_config.h` is generated, ignored) |
 | Version | git tag or `--version`; fallback `git describe --tags --always`, then `0.0.0-dev` | `config.yaml` |
 | Build facts: board, partitions, flash, memory type (the X4 partition CSV is `boards/partitions/xteink_x4.csv`, named in `platformio.ini`) | `platformio.ini` | `boards/boards.yaml` |
-| Board capabilities: label, chip, buttons or pins, touch zones, LED, display geometry, panel and touch pins, SD pins, battery, driver, installer flag | `boards/boards.yaml` | `platformio.ini` |
+| Board capabilities: label, chip, buttons or pins, touch zones, touch_pads, LED, display geometry, panel and touch pins, SD pins, battery, driver, installer flag | `boards/boards.yaml` | `platformio.ini` |
 | Bootloader offset | one map in `scripts/firmware_images.py` (`ESP32` 0x1000, others 0x0) | elsewhere |
-| OTA password, dev WiFi credentials | gitignored `secrets.yaml` | `config.yaml`, tests, fixtures, manifests, `index.json` |
+| OTA password, dev WiFi credentials, weather_lat / weather_lon | gitignored `secrets.yaml` | `config.yaml`, tests, fixtures, manifests, `index.json` |
 | Site board copy: families, how to recognise a board, observed status, never-packaged boards | `web/src/content/site.ts` | `index.json` |
 | Simulated status screens shown in the docs and on the site | `docs/hardware/screens/<id>-status.png`, from `scripts/sim.py` | `web/` |
 | Site project copy | `firmware/index.json` (from `config.yaml`), then `web/src/content/site.ts` | duplicated literals |
@@ -68,7 +68,8 @@
   missed input and reconnect delay.
 - **Hardware claims:** report hardware behavior as pending unless observed.
   Compile success is the only claim for `esp32c3`, `esp32`, `stopwatch`,
-  `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328` and `x4`. A simulated PNG is not
+  `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4`, `nmtv` and `nmtv-clock`.
+  A simulated PNG is not
   display rendering. Make no battery
   life claims.
 
@@ -127,6 +128,17 @@
   `index.json`, `src/content/site.ts` and the renders in
   `docs/hardware/screens/`; it does not duplicate `config.yaml`. The picker
   preselects no board.
+
+## examples/desk-clock
+
+Built by env `nmtv-clock` (board `nmtv`); it has its own `config.yaml`,
+`config_schema.py` (`clock` and `weather` sections), `include/` headers, sources
+in `src/` and host tests (`test/test_clock_*`). The `include/` headers are pure
+and carry no hardware includes. Faces only read `Model` and set request flags;
+they never call the board, WiFi or the network. Weather coordinates live only
+in `secrets.yaml` (`weather_lat`, `weather_lon`), never in `config.yaml`, and a
+build that has them must not be published. The example is not packaged; its
+env name differs from its board id, like `sticks3-macro`.
 
 ## examples/macro-clicker
 

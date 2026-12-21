@@ -18,6 +18,7 @@ are split on purpose: `boards/boards.yaml` says what the hardware has,
 | `cydusbc` | CYD USB-C | ESP32 | `lgfx` | 2 touch zones | 320x240 ILI9341 | XPT2046 | yes | no |
 | `jc2432w328` | Guition JC2432W328 | ESP32 | `lgfx` | 2 touch zones | 320x240 ST7789 | CST816S | yes | no |
 | `x4` | XTEINK X4 | ESP32-C3 | `xteink` | 7 | 800x480 e-ink, 1-bit | no | yes | yes |
+| `nmtv` | NMTech NM-TV-154 (ST7789) | ESP32 | `lgfx` | 1 touch pad on GPIO 32 | 240x240 ST7789 | touch pad | no | no |
 
 The default `config.yaml` binds only the first two buttons of any board. The
 X4's seven buttons are, in order, Confirm, Back, Left, Right, Up, Down, Power. GPIO buttons are read
@@ -27,7 +28,9 @@ standard layouts or from the research in `docs/hardware/` and are not verified
 against hardware; check them against your own board before relying on them.
 
 `sticks3-macro` is a second env on the `sticks3` board that builds the
-[macro clicker example](../examples/macro-clicker/README.md); `native` is the
+[macro clicker example](../examples/macro-clicker/README.md). `nmtv-clock` is
+a second env on the `nmtv` board that builds the
+[desk clock example](../examples/desk-clock/README.md). `native` is the
 host test env and `sim` renders screenshots on the host (see
 [testing.md](testing.md#screenshot-simulator)). Neither has a board.
 
@@ -42,6 +45,8 @@ host test env and `sim` renders screenshots on the host (see
 | `esp32` | `esp32dev` | board default | none |
 | `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328` | `esp32dev` | `min_spiffs.csv` (1,966,080-byte app slot) | M5GFX; no PSRAM |
 | `x4` | `esp32-c3-devkitm-1` | `boards/partitions/xteink_x4.csv`, 16 MB, DIO | USB CDC on boot, M5GFX |
+| `nmtv` | `esp32dev` | `min_spiffs.csv` (two 1.9 MB OTA slots), 4 MB flash | `cyd_base`; M5GFX; no PSRAM |
+| `nmtv-clock` | as `nmtv` | as `nmtv` | custom config and sources from `examples/desk-clock` |
 
 All envs share the pioarduino platform (Arduino-ESP32 3.3.x) and
 NimBLE-Arduino from `[env]`. Pins are exact versions. The four CYD envs extend
@@ -100,6 +105,7 @@ next to BLE and WiFi on a classic ESP32 is unknown until it runs on hardware.
 | `sticks3` | Compiles. One boot observed over USB serial (see [../TODO.md](../TODO.md#observed)); display, pairing, typing, buttons and everything else pending |
 | `esp32s3`, `esp32c3`, `esp32` | Compiles. No hardware behavior has been observed |
 | `stopwatch`, `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4` | Compiles only. Nothing has run on hardware: panel, colours, touch, buttons, SD and power are all pending |
+| `nmtv`, `nmtv-clock` | Compiles only. The chip, flash and USB facts were read with esptool; nothing has run on the panel, backlight, panel power or touch pad |
 | `native` | Unit tests pass on the host |
 | `sim` | Renders the real display code to PNG on the host; it says nothing about the panel |
 
@@ -168,6 +174,19 @@ UC8179 controller instead of the SSD1677; the display would stay blank. A
 mono screen refreshes slowly: pushes are limited to one per 2 s, the splash is
 one frame and every 20th frame is a full refresh.
 
+### NM-TV-154 (`nmtv`, `nmtv-clock`)
+
+Details, pins and the backup procedure: [hardware/nmtv.md](hardware/nmtv.md).
+The stock firmware is licensed to the device, and flashing removes it: take the
+full 4 MB backup described there before the first flash. The board has one
+capacitive touch pad on GPIO 32 and no other input, so it uses the 1-button
+rules above: the pad is button 0, and holding it for 5 s at boot clears
+bonds. The `nmtv` row has `installer: false`, so it is not in the web
+installer until the panel and touch are confirmed on a unit. Panel polarity,
+colour order and the touch threshold are unverified; the settings are in
+`boards/boards.yaml`. `nmtv-clock` is the board-agnostic
+[desk clock example](../examples/desk-clock/README.md).
+
 ## Add a board
 
 1. Add a row to `boards/boards.yaml`; `scripts/config/board_schema.py` defines
@@ -179,7 +198,9 @@ one frame and every 20th frame is a full refresh.
    - `m5`: `buttons` and `m5_board` (an M5Unified board enumerator such as
      `board_M5StickS3`); optional `rotation`.
    - `lgfx`: `panel` and a display, plus `button_pins` (may be `[]`),
-     `touch_zones` and `touch`. `panel` holds `type`, `invert`, `bgr`,
+     `touch_zones` and `touch`. On an ESP32, `touch_pads` lists capacitive
+     touch GPIOs read with `touchRead`; each pad is one button, after
+     `button_pins` (the allowed GPIOs are in `scripts/config/board_schema.py`). `panel` holds `type`, `invert`, `bgr`,
      `rotation`, `width`, `height`, `spi: {sck, mosi, miso, cs, dc, rst, hz,
      host?}` and optional `backlight: {pin, active_high}`. `touch` is one of
      `xpt2046` (`sck, mosi, miso, cs, irq, calibration`), `cst816s` (`sda, scl,

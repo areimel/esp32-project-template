@@ -66,7 +66,10 @@ export const site = {
     jc2432w328: "USB-C only, with a JC2432W328 model number.",
   } as Record<string, string>,
   /** What has been observed on hardware (TODO.md). Boards not listed are untested. */
-  observed: { sticks3: "Seen to boot; nothing else checked" } as Record<string, string>,
+  observed: {
+    sticks3: "Seen to boot; nothing else checked",
+    nmtv: "Compiled only. The chip and flash were read over USB; the screen and touch are not checked",
+  } as Record<string, string>,
   /** Boards the packager leaves out (installer: false), so index.json has no facts for them. */
   manualBoards: [
     {
@@ -84,6 +87,22 @@ export const site = {
       warning:
         "Before flashing one by hand, check that its USB port is not locked and save a full 16 MB backup. Then write only the app, at 0x10000.",
       guide: "docs/flashing-and-ota.md#xteink-x4-no-web-installer",
+    },
+    {
+      id: "nmtv",
+      label: "NMTech NM-TV-154",
+      chip: "ESP32",
+      buttons: 1,
+      touchZones: 0,
+      touch: true,
+      display: { width: 240, height: 240, round: false, mono: false },
+      sd: false,
+      battery: false,
+      reason:
+        "This page cannot install on the NM-TV-154 yet. The board came with licensed NMMiner firmware, and flashing removes it. The screen and touch have not been checked on hardware, so the browser installer is off.",
+      warning:
+        "Before the first flash, back up all 4 MB of flash and keep the file. Restoring that file is the only way back to the stock firmware.",
+      guide: "docs/hardware/nmtv.md",
     },
   ] as (BoardFacts & Record<"id" | "label" | "reason" | "warning" | "guide", string>)[],
   features: [
