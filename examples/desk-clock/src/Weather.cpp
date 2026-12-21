@@ -5,6 +5,8 @@
 #include <NetworkClientSecure.h>
 #include <WiFi.h>
 
+#include <atomic>
+
 #include "Log.h"
 #include "generated_config.h"
 
@@ -14,18 +16,35 @@ constexpr uint32_t kStackBytes = 10240;   // TLS handshake needs ~8 KB; high-wat
 constexpr uint32_t kRetryMs = 60000;
 constexpr uint32_t kHttpTimeoutMs = 10000;
 constexpr size_t kBodyMax = 4096;
+constexpr uint32_t kMemoryWaitMs = 2000;  // how long to wait for main to free the frame buffer
 
 portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 Now now_;
 bool fetching_ = false, failed_ = false;
 uint32_t fetchedAt_ = 0;
 TaskHandle_t task_ = nullptr;
+std::atomic<bool> wantMemory_{false}, memoryFreed_{false};
+
+// Ask main to free the frame buffer (only needed without PSRAM) and wait briefly for it.
+void borrowMemory() {
+  if (ESP.getPsramSize() > 0) return;
+  memoryFreed_ = false;
+  wantMemory_ = true;
+  const uint32_t start = millis();
+  while (!memoryFreed_ && millis() - start < kMemoryWaitMs) delay(10);
+}
+
+void returnMemory() {
+  wantMemory_ = false;
+  memoryFreed_ = false;
+}
 
 bool fetch(Now& out) {
   NetworkClientSecure client;
   // Built-in Arduino-ESP32 CA bundle (validates the server chain; no pinned cert to expire).
   client.useBuiltinCACertBundle();
   HTTPClient http;
+  http.useHTTP10(true);  // plain body: the reader below does not decode chunked transfer
   http.setConnectTimeout(kHttpTimeoutMs);
   http.setTimeout(kHttpTimeoutMs);
   char url[320];
@@ -50,7 +69,7 @@ bool fetch(Now& out) {
       else if (!s.available()) delay(10);
     }
     body[n] = 0;
-    ok = parse(body, n, out);
+      ok = parse(body, n, out);
   }
   http.end();
   LOG_I("weather: HTTP %d, %s", status, ok ? "ok" : "failed");
@@ -70,7 +89,9 @@ void run(void*) {
     fetching_ = true;
     portEXIT_CRITICAL(&mux);
     Now n;
+    borrowMemory();
     const bool ok = fetch(n);
+    returnMemory();
     portENTER_CRITICAL(&mux);
     fetching_ = false;
     failed_ = !ok;
@@ -93,6 +114,9 @@ void begin() {
   if (!AppConfig::WEATHER_ENABLED || !AppConfig::WEATHER_HAS_LOCATION) return;
   xTaskCreatePinnedToCore(run, "weather", kStackBytes, nullptr, 1, &task_, 0);
 }
+
+bool wantsMemory() { return wantMemory_; }
+void memoryFreed() { memoryFreed_ = true; }
 
 void requestRefresh() {
   if (task_) xTaskNotifyGive(task_);

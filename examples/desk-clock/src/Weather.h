@@ -7,4 +7,10 @@ namespace weather {
 void begin();
 void requestRefresh();              // wake the task now (ignored while a fetch is running)
 void snapshot(WeatherView& out);    // thread-safe copy; fills ageSec from millis()
+
+// Without PSRAM the frame buffer and a TLS handshake do not fit in RAM together. Before each
+// fetch the task raises wantsMemory(); main suspends the display and calls memoryFreed().
+// wantsMemory() drops when the fetch ends, and main resumes the display.
+bool wantsMemory();
+void memoryFreed();
 }  // namespace weather

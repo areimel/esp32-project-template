@@ -76,7 +76,25 @@ void Display::begin(display::Screen& screen, uint8_t brightness) {
 
 void Display::clearAll() { draw::clear(canvas_, BG); }
 
+void Display::suspend() {
+  if (suspended_) return;
+  suspendedW_ = int16_t(canvas_.width());
+  suspendedH_ = int16_t(canvas_.height());
+  canvas_.deleteSprite();  // keeps the colour depth and PSRAM choice for resume()
+  suspended_ = true;
+  pending_ = false;
+}
+
+bool Display::resume() {
+  if (!suspended_) return true;
+  if (!canvas_.createSprite(suspendedW_, suspendedH_)) return false;  // try again later
+  suspended_ = false;
+  clearAll();
+  return true;
+}
+
 void Display::flush() {
+  if (suspended_) return;
   screen_->show(canvas_);
   lastShown_ = millis();
   shownOnce_ = true;

@@ -168,8 +168,15 @@ void loop() {
   if (infoTimer.due(now)) systemInfo(model.sys);
   model.sys.brightness = brightness;
 
+  // The weather fetch borrows the frame buffer's RAM; the panel holds the last frame meanwhile.
+  if (weather::wantsMemory() && !disp.suspended()) {
+    disp.suspend();
+    weather::memoryFreed();
+  } else if (!weather::wantsMemory() && disp.suspended() && disp.resume()) {
+    dirty = true;
+  }
   disp.tick(now);
-  if (dirty) {
+  if (dirty && !disp.suspended()) {
     dirty = false;
     kFaces[face].draw(disp, model);
   }
