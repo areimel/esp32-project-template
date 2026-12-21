@@ -62,6 +62,25 @@ void cornerTicks(M5Canvas& c, int x0, int y0, int x1, int y1, uint16_t color) {
   tick(c, x1, y1, -1, -1, color);
 }
 
+void line(M5Canvas& c, int x0, int y0, int x1, int y1, uint16_t color) {
+  const int h = g.scale / 2;
+  c.drawLine(ox + px(x0) + h, oy + px(y0) + h, ox + px(x1) + h, oy + px(y1) + h, paint(color));
+}
+
+void thickLine(M5Canvas& c, int x0, int y0, int x1, int y1, int w, uint16_t color) {
+  const float h = g.scale * 0.5f, r = px(w) * 0.5f;
+  c.drawWedgeLine(ox + px(x0) + h, oy + px(y0) + h, ox + px(x1) + h, oy + px(y1) + h, r, r,
+                  paint(color));
+}
+
+void circle(M5Canvas& c, int cx, int cy, int r, uint16_t color) {
+  c.drawCircle(ox + px(cx) + g.scale / 2, oy + px(cy) + g.scale / 2, px(r), paint(color));
+}
+
+void fillCircle(M5Canvas& c, int cx, int cy, int r, uint16_t color) {
+  c.fillCircle(ox + px(cx) + g.scale / 2, oy + px(cy) + g.scale / 2, px(r), paint(color));
+}
+
 int textWidth(const char* s, int size, int spacing) {
   int n = int(strlen(s));
   return n ? n * (6 * size + spacing) - spacing : 0;

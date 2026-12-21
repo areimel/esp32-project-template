@@ -43,7 +43,7 @@ inline void splitDigits(int value, uint8_t& tens, uint8_t& ones) {
   ones = (uint8_t)(value % 10);
 }
 
-inline bool bitSet(uint8_t v, uint8_t bit) { return bit < 8 && ((v >> bit) & 1u) != 0; }
+inline bool bitAt(uint8_t v, uint8_t n) { return n < 8 && ((v >> n) & 1u) != 0; }  // not bitSet: Arduino.h macro
 
 inline float fraction(int value, int max) {
   if (max <= 0 || value <= 0) return 0.0f;

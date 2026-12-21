@@ -63,33 +63,34 @@ inline const char* wordText(Word w) {
   return kText[w < kWordCount ? w : IT];
 }
 
-inline uint32_t bit(Word w) { return 1u << w; }
+// Named wordBit, not bit(): Arduino.h defines a bit() macro.
+inline uint32_t wordBit(Word w) { return 1u << w; }
 
 // Time rounded to the nearest 5 minutes; 35..55 read "TO" the next hour.
 inline uint32_t litWords(int h24, int m) {
   if (m < 0) m = 0;
   int r = (m + 2) / 5;  // 0..12
   int hour = ((h24 % 24) + 24) % 24;
-  uint32_t mask = bit(IT) | bit(IS);
+  uint32_t mask = wordBit(IT) | wordBit(IS);
   if (r >= 7) hour += 1;
   if (r == 12) r = 0;
   switch (r) {
-    case 0: mask |= bit(OCLOCK); break;
-    case 1: mask |= bit(FIVE_M) | bit(PAST); break;
-    case 2: mask |= bit(TEN_M) | bit(PAST); break;
-    case 3: mask |= bit(A) | bit(QUARTER) | bit(PAST); break;
-    case 4: mask |= bit(TWENTY) | bit(PAST); break;
-    case 5: mask |= bit(TWENTY) | bit(FIVE_M) | bit(PAST); break;
-    case 6: mask |= bit(HALF) | bit(PAST); break;
-    case 7: mask |= bit(TWENTY) | bit(FIVE_M) | bit(TO); break;
-    case 8: mask |= bit(TWENTY) | bit(TO); break;
-    case 9: mask |= bit(A) | bit(QUARTER) | bit(TO); break;
-    case 10: mask |= bit(TEN_M) | bit(TO); break;
-    default: mask |= bit(FIVE_M) | bit(TO); break;
+    case 0: mask |= wordBit(OCLOCK); break;
+    case 1: mask |= wordBit(FIVE_M) | wordBit(PAST); break;
+    case 2: mask |= wordBit(TEN_M) | wordBit(PAST); break;
+    case 3: mask |= wordBit(A) | wordBit(QUARTER) | wordBit(PAST); break;
+    case 4: mask |= wordBit(TWENTY) | wordBit(PAST); break;
+    case 5: mask |= wordBit(TWENTY) | wordBit(FIVE_M) | wordBit(PAST); break;
+    case 6: mask |= wordBit(HALF) | wordBit(PAST); break;
+    case 7: mask |= wordBit(TWENTY) | wordBit(FIVE_M) | wordBit(TO); break;
+    case 8: mask |= wordBit(TWENTY) | wordBit(TO); break;
+    case 9: mask |= wordBit(A) | wordBit(QUARTER) | wordBit(TO); break;
+    case 10: mask |= wordBit(TEN_M) | wordBit(TO); break;
+    default: mask |= wordBit(FIVE_M) | wordBit(TO); break;
   }
   int h12 = hour % 12;  // 0 -> TWELVE
   Word hw = h12 == 0 ? H_TWELVE : (Word)(H_ONE + (h12 - 1));
-  return mask | bit(hw);
+  return mask | wordBit(hw);
 }
 
 inline void phrase(char* out, size_t cap, int h24, int m) {

@@ -52,9 +52,9 @@ void test_digits_bits_fractions() {
   TEST_ASSERT_EQUAL(7, o);
   splitDigits(5, t, o);
   TEST_ASSERT_EQUAL(0, t);
-  TEST_ASSERT_TRUE(bitSet(0b101, 0));
-  TEST_ASSERT_FALSE(bitSet(0b101, 1));
-  TEST_ASSERT_TRUE(bitSet(0b101, 2));
+  TEST_ASSERT_TRUE(bitAt(0b101, 0));
+  TEST_ASSERT_FALSE(bitAt(0b101, 1));
+  TEST_ASSERT_TRUE(bitAt(0b101, 2));
   TEST_ASSERT_EQUAL_FLOAT(0.5f, fraction(30, 60));
   TEST_ASSERT_EQUAL_FLOAT(1.0f, fraction(90, 60));
   TEST_ASSERT_EQUAL_FLOAT(0.0f, fraction(-3, 60));
