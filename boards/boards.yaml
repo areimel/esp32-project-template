@@ -129,8 +129,8 @@ nmtv:
   installer: false
   panel:
     type: st7789
-    invert: true      # unverified: flip if colours look negative
-    bgr: false        # unverified: set true if red and blue are swapped
+    invert: true      # observed 2026-12-21: correct (dark background)
+    bgr: true         # observed 2026-12-21: false showed orange as blue
     rotation: 0
     width: 240
     height: 240
