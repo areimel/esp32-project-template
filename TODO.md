@@ -33,6 +33,29 @@ size match the env, and close serial monitors. Port names are examples.
   `BLE advertising: Stick-S3 Macro`, `Active profile 1: CLAUDE` and a battery
   reading.
 
+- 2026-12-21, NM-TV-154 (`nmtv`), stock firmware NMMiner v1.8.26, observed by
+  Claude with esptool over USB serial (no template firmware flashed): ESP32-D0WD-V3
+  rev 3.1, 4 MB flash, CH340 USB serial. Panel, backlight, touch and the rest
+  of the pinout are not observed.
+
+- 2026-12-21, NM-TV-154 (`nmtv`), ESP32-D0WD-V3, firmware built from commit
+  5d6c80f and later on `feat/nmtv-desk-clock`, observed by the user looking at
+  the device and by Claude over USB serial. Desk clock (`nmtv-clock`): boots
+  and logs version and board label; WiFi connects with dev credentials from
+  `secrets.yaml`; NTP time syncs; the Open-Meteo fetch returns HTTP 200 and
+  parses (after freeing the frame buffer during the HTTPS fetch on this
+  no-PSRAM board, and requesting HTTP/1.0 to avoid chunked replies). The screen
+  is upright with correct colours once `bgr: true` is set (`bgr: false` showed
+  orange as blue; `invert: true` is right). Touch pad IO32: idle `touchRead`
+  about 1880, a finger about 1430 to 1470 (-23%); the press threshold is now
+  12%. The user confirmed tap = next face, double tap = previous, the long
+  press actions (12/24 h toggle, brightness on About, weather refresh) and all
+  seven faces. Default app (`nmtv`): boots, logs
+  `ESP32 Starter ... on NMTech NM-TV-154 (ST7789) (1 buttons)`, WiFi connects.
+  Not observed: BLE pairing or typing, hold-at-boot bond reset, Improv
+  provisioning from the web installer, OTA, the web installer flow itself,
+  the IO39 `VN` net, power draw. The panel worked at the configured 40 MHz.
+
 Display, pairing, typing, buttons, gestures, the picker, bond reset, Improv
 provisioning, OTA and all other boards remain pending.
 
@@ -158,6 +181,40 @@ Not in the web installer.
 - [ ] SD works with `sd.enabled: true` while the display shares the bus.
 - [ ] Heap headroom with BLE and WiFi on after the 48 KB canvas.
 - [ ] USB CDC still answers after a reset.
+
+## NM-TV-154 (`nmtv`)
+
+Desk clock screen, colours, touch and network features observed on one unit on
+2026-12-21 (see Observed above); Bluetooth, Improv, OTA and the web installer
+flow are pending ([docs/hardware/nmtv.md](docs/hardware/nmtv.md)). The row is in
+the web installer (`installer: true`).
+
+- [ ] BEFORE flashing: take the full 4 MB backup and record its sha256
+  (procedure in [docs/hardware/nmtv.md](docs/hardware/nmtv.md#4-backup-and-restore-do-this-first)).
+  The stock firmware is licensed to the device and flashing removes it.
+- [x] 2026-12-21, NM-TV-154, observed by the user and Claude: panel colours and orientation are correct
+  (`bgr: true`, `invert: true`, rotation 0).
+- [x] 2026-12-21, NM-TV-154, observed by the user and Claude: backlight (IO19) turns on with active-low polarity and brightness has an effect (brightness cycle on About).
+- [x] 2026-12-21, NM-TV-154, observed by the user and Claude: panel power (IO21, active low) is on before the panel initialises.
+- [x] 2026-12-21, NM-TV-154, observed by the user and Claude: the panel works at 40 MHz (long-run stability not measured).
+- [x] 2026-12-21, NM-TV-154, observed by the user and Claude: touch pad on IO32: raw reading and baseline are sensible; single tap,
+  double tap and long press produce the expected actions, (a false press at boot
+  was not specifically checked).
+- [x] 2026-12-21, NM-TV-154, observed by the user and Claude: desk clock screens, each in tap order: big digital, analog, word clock,
+  binary and bars, weather, status, about. Long press on each screen does its
+  action (12/24 h toggle, weather refresh, brightness cycle).
+- [ ] The last screen and the 12/24 h choice are remembered across a reboot.
+- [x] 2026-12-21, NM-TV-154, observed by the user and Claude: NTP sync sets the time (the "SYNCING" state and the POSIX timezone offset were not
+  checked separately).
+- [x] 2026-12-21, NM-TV-154, observed by the user and Claude: weather fetch works with `weather_lat` and `weather_lon` from
+  `secrets.yaml` (HTTP 200 and parse observed; the stale-data age after a failed
+  fetch was not checked).
+- [ ] Improv Serial provisioning stores WiFi credentials and the clock reconnects after a reboot.
+- [ ] OTA upload works in a development build (`ota_password` in `secrets.yaml`).
+- [x] 2026-12-21, NM-TV-154, observed by Claude over USB serial: the default `nmtv` app boots and prints its version and button count.
+- [x] 2026-12-21: screen and touch confirmed, so `installer: true` is set in
+  `boards/boards.yaml`. Still pending: a real packaged install through the web
+  installer, and a restore of the NMMiner backup.
 
 ## `sticks3-macro` (macro clicker example)
 

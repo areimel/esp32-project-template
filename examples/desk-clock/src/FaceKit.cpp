@@ -1,0 +1,32 @@
+#include "FaceKit.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "Draw.h"
+
+namespace facekit {
+M5Canvas& begin(Display& display) {
+  draw::clear(display.canvas(), Theme::BG);
+  return display.canvas();
+}
+
+const char* syncText(const Model& m) {
+  return (m.wifi == Wifi::Connected || m.wifi == Wifi::Connecting) ? "SYNCING TIME" : "NO WIFI";
+}
+
+int centerFit(M5Canvas& c, int y, const char* s, uint16_t color, int maxSize, int spacing) {
+  const int size = draw::fitSize(s, draw::width() - 16, maxSize, spacing);
+  draw::labelCenter(c, draw::width() / 2, y, s, color, size, spacing);
+  return 8 * size;
+}
+
+void fmtBytes(char* out, size_t cap, uint32_t bytes) {
+  if (bytes >= 1048576u) {
+    snprintf(out, cap, "%u.%u MB", (unsigned)(bytes / 1048576u),
+             (unsigned)((bytes % 1048576u) * 10u / 1048576u));
+  } else {
+    snprintf(out, cap, "%u KB", (unsigned)(bytes / 1024u));
+  }
+}
+}  // namespace facekit

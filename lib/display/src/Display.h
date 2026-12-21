@@ -32,6 +32,13 @@ class Display {
   void tick(uint32_t now);
   void pushNow() { if (pending_) flush(); }  // send a pending mono frame now, ignoring the rate limit
 
+  // Free the canvas so a large one-off allocation fits (a TLS handshake on a board without
+  // PSRAM); the panel keeps showing the last frame. Nothing may draw until resume() returns
+  // true, which re-creates the canvas at the same size and depth and clears it.
+  void suspend();
+  bool resume();
+  bool suspended() const { return suspended_; }
+
   // Title bar: marker, title, optional status left of the battery readout
   // (battery -1 shows "--"). Draws only; does not clear or push.
   void header(const char* title, const char* status, int battery, bool charging);
@@ -52,7 +59,8 @@ class Display {
   Layout layout_ = makeLayout(240, 135, false);
   M5Canvas canvas_;
   uint32_t lastShown_ = 0;
-  bool shownOnce_ = false, pending_ = false;
+  bool shownOnce_ = false, pending_ = false, suspended_ = false;
+  int16_t suspendedW_ = 0, suspendedH_ = 0;
   uint8_t holdState_ = 0;  // mono: 0 none, 1 prompt, 2 done
 };
 #endif  // FEATURE_DISPLAY

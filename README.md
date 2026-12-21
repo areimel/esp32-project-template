@@ -7,9 +7,10 @@ that one file, and a static site installs the firmware from the browser with
 ESP Web Tools.
 
 Hardware behavior is almost entirely unverified. One boot of the default app
-has been observed on a Stick-S3 over USB serial (details in [TODO.md](TODO.md));
-everything else, on every board, is pending and listed there. The CYD,
-StopWatch and XTEINK X4 boards have been compiled only.
+has been observed on a Stick-S3 over USB serial, and the NM-TV-154's screen,
+touch pad, WiFi, NTP and weather were seen working on one unit (details in
+[TODO.md](TODO.md)); everything else, on every board, is pending and listed
+there. The CYD, StopWatch and XTEINK X4 boards have been compiled only.
 
 ## Quick start
 
@@ -43,18 +44,23 @@ the first build, serial output, pairing and WiFi.
 | `cydusbc` | CYD USB-C | ESP32 | 2 touch zones | 320x240, touch | yes | no |
 | `jc2432w328` | Guition JC2432W328 | ESP32 | 2 touch zones | 320x240, touch | yes | no |
 | `x4` | XTEINK X4 | ESP32-C3 | 7 | 800x480 e-ink | yes | yes |
+| `nmtv` | NMTech NM-TV-154 (ST7789) | ESP32 | 1 touch pad | 240x240 | no | no |
 | `sticks3-macro` | Stick-S3 running the macro clicker example | ESP32-S3 | 2 | 240x135 | no | yes |
+| `nmtv-clock` | NM-TV-154 running the desk clock example | ESP32 | 1 touch pad | 240x240 | no | no |
 | `native`, `sim` | Host unit tests, host screenshots | - | - | - | - | - |
 
-Only the Stick-S3 has ever run the firmware. The other new boards compile; see
+Only the Stick-S3 and the NM-TV-154 have run the firmware. The other new boards compile; see
 [docs/boards.md](docs/boards.md#what-is-verified) and the simulated
 [screenshots](docs/boards.md#screenshots-simulated). The X4 is built in CI but
-never put in the web installer, and needs a backup before a first flash.
+never put in the web installer, and needs a backup before a first flash. The
+NM-TV-154 ships with licensed stock firmware and a web install erases it: [back it up first](docs/hardware/nmtv.md#4-backup-and-restore-do-this-first).
 
 Pins, memory, flash facts and add-a-board steps are in
 [docs/boards.md](docs/boards.md). `sticks3-macro` builds
 [examples/macro-clicker](examples/macro-clicker/README.md), the original
-profile and macro device, on top of the same modules.
+profile and macro device, on top of the same modules. `nmtv-clock` builds
+[examples/desk-clock](examples/desk-clock/README.md), a clock with weather that
+is board-agnostic and can be copied to another display board.
 
 ## Modules
 
@@ -129,7 +135,7 @@ boards/boards.yaml     board capability table (pins, display, touch, SD)
 lib/                   core, board, input, store, ble_hid, improv, net, display, epd, storage
 sim/                   host screenshot program and 240x135 baseline
 src/                   default app: main.cpp, StatusView
-examples/              macro-clicker example (own config, schema, env, tests)
+examples/              macro-clicker and desk-clock examples (own config, schema, env, tests)
 scripts/               config generator, packager, checks, Python tests
 test/                  native Unity tests and stubs
 web/                   Astro site with ESP Web Tools
@@ -143,7 +149,8 @@ docs/                  guides; docs/superpowers holds design history
 |---|---|
 | [Getting started](docs/getting-started.md) | First build, serial, pairing, WiFi |
 | [Boards](docs/boards.md) | Capability table, memory, screenshots, adding a board |
-| [Hardware research](docs/hardware/cyd.md) | CYD, [StopWatch](docs/hardware/m5-stopwatch.md), [XTEINK X4](docs/hardware/xteink-x4.md), [simulation](docs/hardware/simulation.md) |
+| [Hardware research](docs/hardware/cyd.md) | CYD, [StopWatch](docs/hardware/m5-stopwatch.md), [XTEINK X4](docs/hardware/xteink-x4.md), [NM-TV-154](docs/hardware/nmtv.md), [simulation](docs/hardware/simulation.md) |
+| [Desk clock example](examples/desk-clock/README.md) | Clock faces, weather and controls on the NM-TV-154 |
 | [Configuration](docs/configuration.md) | Every `config.yaml` and `secrets.yaml` key |
 | [Modules](docs/modules.md) | Module APIs, gating, boundaries |
 | [Flashing and OTA](docs/flashing-and-ota.md) | Upload, web install, OTA, releases, recovery |

@@ -27,6 +27,12 @@ void square(M5Canvas& c, int x, int y, int s, uint16_t color);
 // L-shaped crosshair ticks in the four corners of the given rectangle.
 void cornerTicks(M5Canvas& c, int x0, int y0, int x1, int y1, uint16_t color);
 
+// Lines and circles in logical units (centres of unit cells, so ends line up with fill()).
+void line(M5Canvas& c, int x0, int y0, int x1, int y1, uint16_t color);
+void thickLine(M5Canvas& c, int x0, int y0, int x1, int y1, int w, uint16_t color);  // w units wide
+void circle(M5Canvas& c, int cx, int cy, int r, uint16_t color);
+void fillCircle(M5Canvas& c, int cx, int cy, int r, uint16_t color);
+
 int textWidth(const char* s, int size, int spacing);
 void label(M5Canvas& c, int x, int y, const char* s, uint16_t color, int size = 1, int spacing = 1);
 void labelRight(M5Canvas& c, int right, int y, const char* s, uint16_t color, int size = 1,

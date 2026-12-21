@@ -52,6 +52,8 @@ def board_defines(board_id, board, features, version):
     led = board.get("led") or {}
     display = board.get("display") or {}
     zones = board.get("touch_zones", 0)
+    pads = board.get("touch_pads", [])
+    power = (board.get("panel") or {}).get("power") or {}
     defines = [("APP_BOARD_ID", board_id), ("BOARD_LABEL", board["label"]), ("FIRMWARE_VERSION", version)]
     plain = [(f"BOARD_DRIVER_{board['driver'].upper()}", 1),
              ("BOARD_BUTTON_COUNT", button_count(board)),
@@ -60,6 +62,11 @@ def board_defines(board_id, board, features, version):
              ("BOARD_HAS_TOUCH", int(bool(board.get("touch"))))]
     if pins:
         plain.append(("BOARD_BUTTON_PINS", "{" + ",".join(map(str, pins)) + "}"))
+    if pads:
+        plain.append(("BOARD_TOUCH_PAD_PINS", "{" + ",".join(map(str, pads)) + "}"))
+    plain.append(("BOARD_TOUCH_PADS", len(pads)))
+    if not power:  # a panel.power row is flattened below as BOARD_PANEL_POWER_PIN / _ACTIVE_HIGH
+        plain += [("BOARD_PANEL_POWER_PIN", -1), ("BOARD_PANEL_POWER_ACTIVE_HIGH", 0)]
     plain += [("BOARD_LED_PIN", led.get("pin", -1)), ("BOARD_LED_RGB", int(led.get("rgb", False))),
               ("BOARD_LED_ACTIVE_LOW", int(led.get("active_low", False))),
               ("BOARD_HAS_DISPLAY", int(bool(display))),
