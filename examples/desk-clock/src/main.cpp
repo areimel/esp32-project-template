@@ -29,7 +29,7 @@ constexpr uint8_t kBrightnessCount = sizeof kBrightness / sizeof kBrightness[0];
 
 Display disp;  // not `display`: that is the namespace of display::Screen
 Settings settings("deskclock");
-constexpr uint8_t kButtons = controls::used(BOARD_PHYSICAL_BUTTONS);
+constexpr uint8_t kButtons = controls::used(BOARD_BUTTON_COUNT);
 Gesture gestures[controls::kMaxButtons] = {
     {AppConfig::DEBOUNCE_MS, AppConfig::DOUBLE_CLICK_MS, AppConfig::LONG_PRESS_MS},
     {AppConfig::DEBOUNCE_MS, AppConfig::DOUBLE_CLICK_MS, AppConfig::LONG_PRESS_MS}};
@@ -91,13 +91,7 @@ void handle(controls::Command command) {
 
 void updateButtons(uint32_t now) {
   for (uint8_t i = 0; i < kButtons; ++i) {
-    const controls::Command command = controls::commandFor(i, gestures[i].update(board::isPressed(i), now));
-    if (command == controls::Command::Action) {  // holding both buttons acts once
-      for (uint8_t other = 0; other < kButtons; ++other) {
-        if (other != i) gestures[other].cancel();
-      }
-    }
-    handle(command);
+    handle(controls::poll(gestures, kButtons, i, board::isPressed(i), now));
   }
 }
 

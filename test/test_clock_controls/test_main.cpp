@@ -1,5 +1,6 @@
 #include "Gesture.h"  // first: PlatformIO finds lib/input through the test's own includes
 #include "Controls.h"
+#include <initializer_list>
 #include <unity.h>
 
 using controls::Command;
@@ -62,6 +63,30 @@ void test_long_press_is_the_action() {
   TEST_ASSERT_TRUE(tap(2, 1, 900, 500, at) == Command::Action);
 }
 
+// Holds button 0 from t=1 and button 1 from `lag` later; counts the commands until both are up.
+int commandsWhenBothHeld(uint32_t lag, uint32_t end0, uint32_t end1) {
+  Gesture g[2] = {{kDebounce, kDouble, kLong}, {kDebounce, kDouble, kLong}};
+  for (Gesture& one : g) {
+    one.setAssigned(false, true);
+    one.reset(false, 0);
+  }
+  int commands = 0;
+  for (uint32_t t = 1; t <= 4000; ++t) {
+    const bool down[2] = {t <= end0, t > lag && t <= end1};
+    for (uint8_t i = 0; i < 2; ++i) commands += controls::poll(g, 2, i, down[i], t) != Command::None;
+  }
+  return commands;
+}
+
+void test_holding_both_acts_once() {
+  for (uint32_t lag : {0u, 1u, 100u, 699u, 710u, 730u, 900u}) {
+    TEST_ASSERT_EQUAL(1, commandsWhenBothHeld(lag, 2500, 2600));  // button 0 released first
+    TEST_ASSERT_EQUAL(1, commandsWhenBothHeld(lag, 2600, 2500));  // button 1 released first
+  }
+}
+
+void test_separate_holds_both_act() { TEST_ASSERT_EQUAL(2, commandsWhenBothHeld(1500, 1000, 2500)); }
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_one_button);
@@ -69,5 +94,7 @@ int main(int, char**) {
   RUN_TEST(test_button_counts);
   RUN_TEST(test_two_buttons_act_on_release);
   RUN_TEST(test_long_press_is_the_action);
+  RUN_TEST(test_holding_both_acts_once);
+  RUN_TEST(test_separate_holds_both_act);
   return UNITY_END();
 }
