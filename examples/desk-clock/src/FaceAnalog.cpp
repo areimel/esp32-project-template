@@ -1,6 +1,7 @@
 // Round dial with hour ticks, hour/minute hands and an accent second hand.
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 // Pure headers first: Arduino.h defines bit()/bitSet() macros that clash with them.
 #include "ClockMath.h"
@@ -25,12 +26,47 @@ void hand(M5Canvas& c, const Dial& d, float deg, float len, int width, uint16_t 
   draw::thickLine(c, d.cx, d.cy, x, y, width, color);
 }
 
+// Right of the dial on a wide screen: time, seconds, date and weather, or why there is no time yet.
+void sidePanel(M5Canvas& c, const Model& m, int left, int h) {
+  const int cx = (left + draw::width() - 8) / 2, room = draw::width() - 8 - left;
+  if (!m.timeValid) {
+    const char* text = facekit::syncText(m);
+    char first[12];  // "SYNCING TIME" and "NO WIFI" are two words: one per line keeps them large
+    const char* space = strchr(text, ' ');
+    snprintf(first, sizeof first, "%.*s", (int)(space - text), text);
+    draw::labelCenter(c, cx, h / 2 - 20, first, ACCENT, 2, 1);
+    draw::labelCenter(c, cx, h / 2 + 4, space + 1, ACCENT, 2, 1);
+    return;
+  }
+  char time[12], line[24], date[16], temp[8];
+  clockmath::formatHM(time, sizeof time, m.local.tm_hour, m.local.tm_min, m.use24);
+  facekit::secondsLine(line, sizeof line, m);
+  clockmath::formatDate(date, sizeof date, m.local.tm_wday, m.local.tm_mday, m.local.tm_mon);
+  const int ts = draw::fitSize("00:00", room, 5, 1);
+  const bool hasWx = m.wx.now.valid;
+  const int text = 8 * (ts + 2 + 2) + (hasWx ? 8 * 2 + 12 : 0);
+  const int gap = (h - text) / (hasWx ? 5 : 4);
+  int y = gap;
+  draw::labelCenter(c, cx, y, time, INK, ts, 1);
+  y += 8 * ts + gap;
+  draw::labelCenter(c, cx, y, line, ACCENT, 2, 1);
+  y += 16 + gap;
+  draw::labelCenter(c, cx, y, date, INK, 2, 1);
+  y += 16 + gap;
+  if (!hasWx) return;
+  snprintf(temp, sizeof temp, "%d%c", (int)lroundf(m.wx.now.temp), m.wx.metric ? 'C' : 'F');
+  draw::labelCenter(c, cx, y, temp, DIM, 2, 1);
+  const char* sky = weather::labelFor(m.wx.now.code);
+  draw::labelCenter(c, cx, y + 20, sky, DIM, 1, 1);
+}
+
 void drawAnalog(Display& display, const Model& m) {
   M5Canvas& c = facekit::begin(display);
   const int w = draw::width(), h = draw::height();
   const bool room = h >= 200;  // a date line fits under the dial
+  const bool wide = facekit::wide();
   const int side = room ? h - 22 : h;
-  const Dial d{w / 2, side / 2, (w < side ? w : side) / 2 - 4};
+  const Dial d{wide ? side / 2 + 4 : w / 2, side / 2, (w < side ? w : side) / 2 - 4};
 
   draw::circle(c, d.cx, d.cy, d.r, LINE);
   for (int i = 0; i < 12; ++i) {
@@ -49,7 +85,9 @@ void drawAnalog(Display& display, const Model& m) {
     hand(c, d, a.second, d.r * 0.86f, 1, ACCENT);
   }
   draw::fillCircle(c, d.cx, d.cy, 4, ACCENT);
-  if (room || !m.timeValid) {
+  if (wide) {
+    sidePanel(c, m, d.cx + d.r + 12, h);
+  } else if (room || !m.timeValid) {
     char date[16];
     const char* text = date;
     if (m.timeValid) {

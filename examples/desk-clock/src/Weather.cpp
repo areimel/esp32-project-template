@@ -25,9 +25,18 @@ uint32_t fetchedAt_ = 0;
 TaskHandle_t task_ = nullptr;
 std::atomic<bool> wantMemory_{false}, memoryFreed_{false};
 
-// Ask main to free the frame buffer (only needed without PSRAM) and wait briefly for it.
+// An ESP32-S3 without PSRAM has room for both when this much heap is free: with a 320x170 frame
+// buffer it had 103 KB before a fetch and never less than 44 KB during one (2026-12-23).
+bool roomForBoth() {
+#if CONFIG_IDF_TARGET_ESP32S3
+  if (ESP.getFreeHeap() >= 90 * 1024) return true;
+#endif
+  return ESP.getPsramSize() > 0;
+}
+
+// Ask main to free the frame buffer, unless there is room for both, and wait briefly for it.
 void borrowMemory() {
-  if (ESP.getPsramSize() > 0) return;
+  if (roomForBoth()) return;
   memoryFreed_ = false;
   wantMemory_ = true;
   const uint32_t start = millis();

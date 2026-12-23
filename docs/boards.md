@@ -30,10 +30,11 @@ against hardware; check them against your own board before relying on them.
 
 `sticks3-macro` is a second env on the `sticks3` board that builds the
 [macro clicker example](../examples/macro-clicker/README.md). `nmtv-clock` is
-a second env on the `nmtv` board that builds the
+a second env on the `nmtv` board, and `nerdstick-clock` one on the `nerdstick`
+board, both building the
 [desk clock example](../examples/desk-clock/README.md). `native` is the
-host test env and `sim` renders screenshots on the host (see
-[testing.md](testing.md#screenshot-simulator)). Neither has a board.
+host test env; `sim` and `sim-clock` render screenshots on the host (see
+[../sim/README.md](../sim/README.md)). None of the three is a firmware env.
 
 ## Build facts (`platformio.ini`)
 
@@ -49,6 +50,7 @@ host test env and `sim` renders screenshots on the host (see
 | `nmtv` | `esp32dev` | `min_spiffs.csv` (two 1.9 MB OTA slots), 4 MB flash | `cyd_base`; M5GFX; no PSRAM |
 | `nerdstick` | `esp32-s3-devkitc-1` | `default_16MB.csv`, 16 MB flash | USB CDC on boot, M5GFX; no PSRAM |
 | `nmtv-clock` | as `nmtv` | as `nmtv` | custom config and sources from `examples/desk-clock` |
+| `nerdstick-clock` | as `nerdstick` | as `nerdstick` | as `nmtv-clock`; keeps the USB CDC flags |
 
 All envs share the pioarduino platform (Arduino-ESP32 3.3.x) and
 NimBLE-Arduino from `[env]`. Pins are exact versions. The four CYD envs extend
@@ -108,9 +110,10 @@ next to BLE and WiFi on a classic ESP32 is unknown until it runs on hardware.
 | `esp32s3`, `esp32c3`, `esp32` | Compiles. No hardware behavior has been observed |
 | `stopwatch`, `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4` | Compiles only. Nothing has run on hardware: panel, colours, touch, buttons, SD and power are all pending |
 | `nerdstick` | Compiles. On one unit (2026-12-23) the screen, colours, both buttons, Bluetooth pairing, the hold-at-boot bond reset and WiFi were seen working; typing, Improv, OTA and the web installer flow are pending |
+| `nerdstick-clock` | Compiles. On one unit (2026-12-23) the seven screens, both buttons, WiFi, NTP, weather and the remembered settings were seen working; Improv and OTA are pending |
 | `nmtv`, `nmtv-clock` | Compiles. On one unit (2026-12-21) the screen, colours, touch pad, WiFi, NTP and weather were seen working and the default app booted; Bluetooth, Improv, OTA and the web installer flow are pending |
 | `native` | Unit tests pass on the host |
-| `sim` | Renders the real display code to PNG on the host; it says nothing about the panel |
+| `sim`, `sim-clock` | Renders the real display code to PNG on the host; it says nothing about the panel |
 
 Per-board physical checks are in [../TODO.md](../TODO.md).
 
@@ -191,7 +194,7 @@ first. The panel needed `bgr: true`; the settings are in
 `boards/boards.yaml`. `nmtv-clock` is the board-agnostic
 [desk clock example](../examples/desk-clock/README.md).
 
-### NerdMiner Stick (`nerdstick`)
+### NerdMiner Stick (`nerdstick`, `nerdstick-clock`)
 
 Details, pins and the backup procedure:
 [hardware/nerdstick.md](hardware/nerdstick.md). It looks like an M5Stack

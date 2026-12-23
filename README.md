@@ -50,7 +50,8 @@ the first build, serial output, pairing and WiFi.
 | `nerdstick` | NerdMiner Stick (T-Display-S3 pinout) | ESP32-S3 | 2 | 320x170 | no | no |
 | `sticks3-macro` | Stick-S3 running the macro clicker example | ESP32-S3 | 2 | 240x135 | no | yes |
 | `nmtv-clock` | NM-TV-154 running the desk clock example | ESP32 | 1 touch pad | 240x240 | no | no |
-| `native`, `sim` | Host unit tests, host screenshots | - | - | - | - | - |
+| `nerdstick-clock` | NerdMiner Stick running the desk clock example | ESP32-S3 | 2 | 320x170 | no | no |
+| `native`, `sim`, `sim-clock` | Host unit tests, host screenshots | - | - | - | - | - |
 
 Only the Stick-S3, NM-TV-154 and NerdMiner Stick have run the firmware. The other new boards compile; see
 [docs/boards.md](docs/boards.md#what-is-verified) and the simulated
@@ -65,7 +66,7 @@ Pins, memory, flash facts and add-a-board steps are in
 [examples/macro-clicker](examples/macro-clicker/README.md), the original
 profile and macro device, on top of the same modules. `nmtv-clock` builds
 [examples/desk-clock](examples/desk-clock/README.md), a clock with weather that
-is board-agnostic and can be copied to another display board.
+is board-agnostic; `nerdstick-clock` builds it for the NerdMiner Stick.
 
 ## Modules
 
@@ -155,7 +156,7 @@ docs/                  guides; docs/superpowers holds design history
 | [Getting started](docs/getting-started.md) | First build, serial, pairing, WiFi |
 | [Boards](docs/boards.md) | Capability table, memory, screenshots, adding a board |
 | [Hardware research](docs/hardware/cyd.md) | CYD, [StopWatch](docs/hardware/m5-stopwatch.md), [XTEINK X4](docs/hardware/xteink-x4.md), [NM-TV-154](docs/hardware/nmtv.md), [NerdMiner Stick](docs/hardware/nerdstick.md), [simulation](docs/hardware/simulation.md) |
-| [Desk clock example](examples/desk-clock/README.md) | Clock faces, weather and controls on the NM-TV-154 |
+| [Desk clock example](examples/desk-clock/README.md) | Clock faces, weather and controls on the NM-TV-154 and NerdMiner Stick |
 | [Configuration](docs/configuration.md) | Every `config.yaml` and `secrets.yaml` key |
 | [Modules](docs/modules.md) | Module APIs, gating, boundaries |
 | [Flashing and OTA](docs/flashing-and-ota.md) | Upload, web install, OTA, releases, recovery |

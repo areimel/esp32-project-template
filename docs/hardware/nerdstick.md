@@ -127,6 +127,13 @@ flash, so take the backup first.
 The env is `esp32-s3-devkitc-1` with `default_16MB.csv`, 16 MB flash, USB CDC
 on boot and M5GFX.
 
+### Desk clock
+
+`nerdstick-clock` builds the
+[desk clock example](../../examples/desk-clock/README.md) for this board; its
+controls, hardware status and the way back to the default app are described
+there.
+
 ## 6. Not verified on hardware
 
 Pending, and recorded in [TODO.md](../../TODO.md#nerdminer-stick-nerdstick):
@@ -136,5 +143,6 @@ Pending, and recorded in [TODO.md](../../TODO.md#nerdminer-stick-nerdstick):
 - GPIO 0 held during reset entering download mode.
 - Writing the flash backup back.
 - A genuine LilyGO T-Display-S3 with this build.
+- Improv and OTA in the desk clock.
 
 A simulated screen is not a display result.

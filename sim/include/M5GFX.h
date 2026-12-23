@@ -3,7 +3,7 @@
 // Host-only stand-in for M5GFX.h. The real M5GFX class needs M5GFX.cpp (board
 // autodetect, SDL or hardware), which the sim build excludes. This keeps only what
 // the display code uses from the library's software renderer: M5Canvas (sprites,
-// fonts, PNG encoder). The panel is a display::Screen implemented in sim/main.cpp.
+// fonts, PNG encoder). The panel is a display::Screen implemented in PngScreen.h.
 #include "lgfx/v1/gitTagVersion.h"
 #include "lgfx/v1/platforms/device.hpp"
 #include "lgfx/v1/platforms/common.hpp"

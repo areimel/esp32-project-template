@@ -14,7 +14,8 @@ class DefaultEnvsTests(unittest.TestCase):
         defaults = raw.replace(",", " ").split()
         self.assertEqual(sorted(defaults), sorted(list_envs(ROOT / "platformio.ini")))
         self.assertNotIn("native", defaults)
-        self.assertNotIn("sim", list_envs(ROOT / "platformio.ini"))
+        for host_only in ("sim", "sim-clock"):
+            self.assertNotIn(host_only, list_envs(ROOT / "platformio.ini"))
 
     def test_default_envs_exclude_aliases_and_native(self):
         options = {
