@@ -150,7 +150,7 @@ nerdstick:
   rotation: 1
   display: {width: 320, height: 170}
   battery: false
-  installer: false
+  installer: true
   panel:
     type: st7789
     invert: true        # observed 2026-12-23: correct (dark background)

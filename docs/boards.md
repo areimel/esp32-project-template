@@ -19,6 +19,7 @@ are split on purpose: `boards/boards.yaml` says what the hardware has,
 | `jc2432w328` | Guition JC2432W328 | ESP32 | `lgfx` | 2 touch zones | 320x240 ST7789 | CST816S | yes | no |
 | `x4` | XTEINK X4 | ESP32-C3 | `xteink` | 7 | 800x480 e-ink, 1-bit | no | yes | yes |
 | `nmtv` | NMTech NM-TV-154 (ST7789) | ESP32 | `lgfx` | 1 touch pad on GPIO 32 | 240x240 ST7789 | touch pad | no | no |
+| `nerdstick` | NerdMiner Stick (T-Display-S3 pinout) | ESP32-S3 | `lgfx` | 2 on GPIO 0 and 14 | 320x170 ST7789, 8-bit parallel | no | no | no |
 
 The default `config.yaml` binds only the first two buttons of any board. The
 X4's seven buttons are, in order, Confirm, Back, Left, Right, Up, Down, Power. GPIO buttons are read
@@ -46,6 +47,7 @@ host test env and `sim` renders screenshots on the host (see
 | `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328` | `esp32dev` | `min_spiffs.csv` (1,966,080-byte app slot) | M5GFX; no PSRAM |
 | `x4` | `esp32-c3-devkitm-1` | `boards/partitions/xteink_x4.csv`, 16 MB, DIO | USB CDC on boot, M5GFX |
 | `nmtv` | `esp32dev` | `min_spiffs.csv` (two 1.9 MB OTA slots), 4 MB flash | `cyd_base`; M5GFX; no PSRAM |
+| `nerdstick` | `esp32-s3-devkitc-1` | `default_16MB.csv`, 16 MB flash | USB CDC on boot, M5GFX; no PSRAM |
 | `nmtv-clock` | as `nmtv` | as `nmtv` | custom config and sources from `examples/desk-clock` |
 
 All envs share the pioarduino platform (Arduino-ESP32 3.3.x) and
@@ -105,6 +107,7 @@ next to BLE and WiFi on a classic ESP32 is unknown until it runs on hardware.
 | `sticks3` | Compiles. One boot observed over USB serial (see [../TODO.md](../TODO.md#observed)); display, pairing, typing, buttons and everything else pending |
 | `esp32s3`, `esp32c3`, `esp32` | Compiles. No hardware behavior has been observed |
 | `stopwatch`, `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4` | Compiles only. Nothing has run on hardware: panel, colours, touch, buttons, SD and power are all pending |
+| `nerdstick` | Compiles. On one unit (2026-12-23) the screen, colours, both buttons, Bluetooth pairing, the hold-at-boot bond reset and WiFi were seen working; typing, Improv, OTA and the web installer flow are pending |
 | `nmtv`, `nmtv-clock` | Compiles. On one unit (2026-12-21) the screen, colours, touch pad, WiFi, NTP and weather were seen working and the default app booted; Bluetooth, Improv, OTA and the web installer flow are pending |
 | `native` | Unit tests pass on the host |
 | `sim` | Renders the real display code to PNG on the host; it says nothing about the panel |
@@ -135,8 +138,8 @@ bonds is button 0 alone for 5 s instead of both buttons for 3 s ([getting-starte
 
 ## New board families
 
-All of these compile; none has run on hardware. First-flash cautions come
-first.
+All of these compile; only the NM-TV-154 and the NerdMiner Stick have
+been seen running this firmware. First-flash cautions come first.
 
 ### CYD (`cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`)
 
@@ -188,6 +191,17 @@ first. The panel needed `bgr: true`; the settings are in
 `boards/boards.yaml`. `nmtv-clock` is the board-agnostic
 [desk clock example](../examples/desk-clock/README.md).
 
+### NerdMiner Stick (`nerdstick`)
+
+Details, pins and the backup procedure:
+[hardware/nerdstick.md](hardware/nerdstick.md). It looks like an M5Stack
+Stick-S3 but has the LilyGO T-Display-S3 pinout, so the `sticks3` build cannot
+work on it; a genuine T-Display-S3 is untested. Take the full 16 MB backup
+before the first flash. It has no battery, and GPIO 0 (one of the two buttons)
+held during reset enters download mode. The row has `installer: true`: the
+screen and buttons were confirmed on one unit on 2026-12-23. The panel needed
+`bgr: true` and a `backlight.offset`.
+
 ## Add a board
 
 1. Add a row to `boards/boards.yaml`; `scripts/config/board_schema.py` defines
@@ -202,8 +216,13 @@ first. The panel needed `bgr: true`; the settings are in
      `touch_zones` and `touch`. On an ESP32, `touch_pads` lists capacitive
      touch GPIOs read with `touchRead`; each pad is one button, after
      `button_pins` (the allowed GPIOs are in `scripts/config/board_schema.py`). `panel` holds `type`, `invert`, `bgr`,
-     `rotation`, `width`, `height`, `spi: {sck, mosi, miso, cs, dc, rst, hz,
-     host?}` and optional `backlight: {pin, active_high}`. `touch` is one of
+     `rotation`, `width`, `height`, `backlight: {pin, active_high, offset?}`, optional
+     `power: {pin, active_high}` and exactly one bus: `spi: {sck, mosi, miso,
+     cs, dc, rst, hz, host}` (`host` 2 or 3) or, on an ESP32-S3 only,
+     `parallel: {data, wr, rd, dc, cs, rst, hz}` (`data` is 8 different pins,
+     D0 to D7). Where the glass is narrower than the controller's memory, set
+     `offset_x` (not negative) and `memory_width` (at least `width +
+     offset_x`). `touch` is one of
      `xpt2046` (`sck, mosi, miso, cs, irq, calibration`), `cst816s` (`sda, scl,
      rst, irq`) or `m5` (no keys).
    - `xteink`: `panel` (with `busy`), a display and `buttons`. The button

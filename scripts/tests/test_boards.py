@@ -28,7 +28,7 @@ class BoardValidationTests(unittest.TestCase):
         for board_id in ("cyd", "cyd2usb", "cydusbc", "jc2432w328", "nerdstick", "nmtv", "stopwatch", "x4"):
             self.assertIn(board_id, BOARDS)
         self.assertIs(BOARDS["x4"]["installer"], False)
-        self.assertIs(BOARDS["nerdstick"]["installer"], False)  # until docs and site copy land
+        self.assertIs(BOARDS["nerdstick"]["installer"], True)  # screen and buttons confirmed 2026-12-23
         self.assertIs(BOARDS["nmtv"]["installer"], True)  # screen and touch seen working 2026-12-21
 
     def test_unknown_keys(self):

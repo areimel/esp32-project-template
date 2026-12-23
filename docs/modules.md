@@ -40,8 +40,8 @@ Notes:
 
 - `board` compiles one driver, chosen by `BOARD_DRIVER_<X>` from the board
   table: `BoardM5.cpp` (M5Unified; also the StopWatch), `BoardGpio.cpp` (plain
-  active-low pins in `BOARD_BUTTON_PINS`), `BoardLgfx.cpp` (SPI panel and touch
-  configured from the table through M5GFX's LovyanGFX, for the CYDs) and
+  active-low pins in `BOARD_BUTTON_PINS`), `BoardLgfx.cpp` (SPI or 8-bit parallel panel and touch
+  configured from the table through M5GFX's LovyanGFX) and
   `BoardXteink.cpp` (SSD1677 e-paper, two ADC button ladders, a power button,
   battery divider). None waits for USB serial. The driver owns the panel:
   `board::screen()` returns the `display::Screen` that `Display::begin` draws to.

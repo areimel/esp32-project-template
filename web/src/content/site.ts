@@ -24,7 +24,7 @@ export const site = {
   otaNote,
   /** Update this when more boards or behaviors have been observed on hardware. */
   hardwareNote:
-    "Only the M5Stack Stick-S3 has run this firmware, and it has only been seen to boot. Its screen, buttons, Bluetooth and WiFi are still unchecked, and every other board has only been compiled.",
+    "Only three boards have been seen running this firmware. The M5Stack Stick-S3 has only been seen to boot. On one NM-TV-154 the screen, touch pad and WiFi worked, and on one NerdMiner Stick the screen, buttons, Bluetooth pairing and WiFi worked. Nothing has been observed on any other board.",
   settingsNote:
     "The installer never writes the NVS settings partition, so the layout is meant to keep stored settings across a reflash unless you choose to erase. This has not been observed.",
   /**
@@ -53,11 +53,17 @@ export const site = {
       note: "These boards look alike but need different builds, and the installer cannot tell them apart. Check the USB ports and the model number on the back first.",
       ids: ["cyd", "cyd2usb", "cydusbc", "jc2432w328"],
     },
-    { title: "Desk clocks", ids: ["nmtv"] },
+    {
+      title: "NerdMiner devices",
+      note: "Devices sold as NerdMiners differ inside. Match the model before you install.",
+      ids: ["nmtv", "nerdstick"],
+    },
     { title: "Dev boards", ids: ["esp32s3", "esp32c3", "esp32"] },
   ] as Family[],
   /** How to recognise a board, where its name is not enough. */
   boardNotes: {
+    sticks3:
+      "Has a battery and 8 MB of flash. A lookalike sold as a NerdMiner has no battery and needs the NerdMiner Stick build.",
     stopwatch:
       "Hardware v1.0 or v1.0.1. Newer units with a CST9217 touch chip are not supported yet.",
     cyd: "One micro-USB port and no USB-C.",
@@ -66,11 +72,14 @@ export const site = {
       "USB-C only, with an ESP32-2432S028 model number. This build is a best guess for that version.",
     jc2432w328: "USB-C only, with a JC2432W328 model number.",
     nmtv: "Sold as an NMMiner or NerdMiner NM-TV 1.54-inch desk clock, with a square 240x240 screen, a touch pad on top and a CH340 USB chip. Installing replaces its licensed NMMiner firmware for good unless a full flash backup was saved first.",
+    nerdstick:
+      "Sold as a NerdMiner stick and looks like an M5Stack Stick-S3, but has no battery: it turns off when unplugged. It has a 320x170 screen and 16 MB of flash. The Stick-S3 build does not work on it.",
   } as Record<string, string>,
   /** What has been observed on hardware (TODO.md). Boards not listed are untested. */
   observed: {
     sticks3: "Seen to boot; nothing else checked",
     nmtv: "Screen, colours and touch pad seen working; Bluetooth not checked",
+    nerdstick: "Screen, buttons, Bluetooth pairing and WiFi seen working; typing not checked",
   } as Record<string, string>,
   /** Boards the packager leaves out (installer: false), so index.json has no facts for them. */
   manualBoards: [
