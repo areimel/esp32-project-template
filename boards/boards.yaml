@@ -153,15 +153,15 @@ nerdstick:
   installer: false
   panel:
     type: st7789
-    invert: true
-    bgr: false
+    invert: true        # observed 2026-12-23: correct (dark background)
+    bgr: true           # observed 2026-12-23: false showed orange as blue
     rotation: 0
     width: 170          # visible part of the controller's 240 columns
     height: 320
     offset_x: 35
     memory_width: 240
     parallel: {data: [39, 40, 41, 42, 45, 46, 47, 48], wr: 8, rd: 9, dc: 7, cs: 6, rst: 5, hz: 16000000}
-    backlight: {pin: 38, active_high: true}
+    backlight: {pin: 38, active_high: true, offset: 192}  # lifts the dim end; 0 and 96 looked dim
     power: {pin: 15, active_high: true}
 
 # Guition JC2432W328: USB-C only, not pin-compatible with the 028 (backlight 27, I2C touch).

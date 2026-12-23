@@ -33,7 +33,7 @@ SCHEMA = {
                "rotation": (int, False), "width": (int, False), "height": (int, False),
                "offset_x": (int, False), "memory_width": (int, False),
                "busy": (int, False), "spi": (SPI, False), "parallel": (PARALLEL, False),
-               "backlight": ({"pin": (int, True), "active_high": (bool, True)}, False),
+               "backlight": ({"pin": (int, True), "active_high": (bool, True), "offset": (int, False)}, False),
                "power": ({"pin": (int, True), "active_high": (bool, True)}, False)}, False),
     "touch": ("touch", False),
     "sd": ({"cs": (int, True), "sck": (int, False), "miso": (int, False), "mosi": (int, False),
@@ -46,6 +46,7 @@ DRIVER_NEEDS = {"lgfx": ("panel", "display"), "m5": ("buttons", "m5_board"),
 # What each display driver's C++ reads: panel types it implements and nested keys it needs.
 PANEL_TYPES = {"lgfx": ("ili9341", "st7789"), "xteink": ("ssd1677",)}
 PANEL_NEEDS = {"lgfx": ("width", "height", "backlight"), "xteink": ("busy", "spi")}
+LGFX_PANEL_KEYS = ("parallel", "offset_x", "memory_width")  # read by BoardLgfx.cpp only
 # ESP32 GPIOs wired to a capacitive touch channel (T0, T2..T9); BoardLgfx.cpp reads them with touchRead().
 TOUCH_PAD_GPIOS = (0, 2, 4, 12, 13, 14, 15, 27, 32, 33)
 TOUCH_PAD_DRIVERS = ("lgfx",)
@@ -66,8 +67,10 @@ def _check_panel(board, path):
             node = node[key]
     if driver == "lgfx":
         _check_lgfx_bus(board, panel, f"{path}.panel")
-    elif "parallel" in panel:
-        raise ConfigError(f"{path}.panel.parallel", f"driver {driver} supports spi only")
+    else:
+        for key in LGFX_PANEL_KEYS:
+            if key in panel:
+                raise ConfigError(f"{path}.panel.{key}", f"not supported by driver {driver}")
     if driver == "xteink" and board["buttons"] != XTEINK_BUTTONS:
         raise ConfigError(f"{path}.buttons", f"driver xteink has {XTEINK_BUTTONS} buttons")
 
@@ -84,6 +87,8 @@ def _check_lgfx_bus(board, panel, path):
         data = panel["parallel"]["data"]
         if len(data) != 8 or len(set(data)) != 8:
             raise ConfigError(f"{path}.parallel.data", "must list 8 different pins, D0 to D7")
+    if panel["backlight"].get("offset", 0) not in range(256):
+        raise ConfigError(f"{path}.backlight.offset", "must be 0 to 255")
     # The controller's memory can be wider than the glass; the visible window must fit in it.
     offset = panel.get("offset_x", 0)
     if offset < 0:

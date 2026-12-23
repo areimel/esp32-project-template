@@ -28,7 +28,7 @@ class BoardValidationTests(unittest.TestCase):
         for board_id in ("cyd", "cyd2usb", "cydusbc", "jc2432w328", "nerdstick", "nmtv", "stopwatch", "x4"):
             self.assertIn(board_id, BOARDS)
         self.assertIs(BOARDS["x4"]["installer"], False)
-        self.assertIs(BOARDS["nerdstick"]["installer"], False)  # until screen and buttons are confirmed
+        self.assertIs(BOARDS["nerdstick"]["installer"], False)  # until docs and site copy land
         self.assertIs(BOARDS["nmtv"]["installer"], True)  # screen and touch seen working 2026-12-21
 
     def test_unknown_keys(self):
@@ -156,6 +156,12 @@ class DriverSchemaTests(unittest.TestCase):
         self.bad("nerdstick", lambda r: r.update(chip="ESP32"), where)
         parallel = BOARDS["nerdstick"]["panel"]["parallel"]
         self.bad("x4", lambda r: r["panel"].update(parallel=parallel), "boards.x4.panel.parallel")
+        self.bad("x4", lambda r: r["panel"].update(offset_x=1), "boards.x4.panel.offset_x")
+
+    def test_backlight_offset_range(self):
+        for offset in (-1, 256):
+            self.bad("nerdstick", lambda r: r["panel"]["backlight"].update(offset=offset),
+                     "boards.nerdstick.panel.backlight.offset")
 
     def test_panel_window_fits_controller_memory(self):
         self.bad("nerdstick", lambda r: r["panel"].update(memory_width=200), "boards.nerdstick.panel.memory_width")
@@ -239,6 +245,9 @@ class BoardDefinesTests(unittest.TestCase):
         pins = [d[f"BOARD_PANEL_PARALLEL_{k}"] for k in ("WR", "RD", "DC", "CS", "RST")]
         self.assertEqual(pins, [8, 9, 7, 6, 5])
         self.assertEqual((d["BOARD_PANEL_POWER_PIN"], d["BOARD_PANEL_POWER_ACTIVE_HIGH"]), (15, 1))
+        self.assertEqual(d["BOARD_PANEL_BACKLIGHT_OFFSET"], 192)
+        # Observed on hardware 2026-12-23: colours, inversion and orientation.
+        self.assertEqual((d["BOARD_PANEL_BGR"], d["BOARD_PANEL_INVERT"], d["BOARD_ROTATION"]), (1, 1, 1))
         self.assertNotIn("BOARD_PANEL_SPI_HOST", d)
 
     def test_x4_macros(self):

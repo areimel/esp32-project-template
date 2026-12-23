@@ -60,9 +60,13 @@ void configureBus(BusType& bus) {
 }
 #endif
 
-// Set only where the controller's memory is wider than the glass.
+// Optional table keys: offset_x and memory_width where the controller's memory is wider than
+// the glass, backlight.offset where a panel is dim at low brightness settings.
 #ifndef BOARD_PANEL_OFFSET_X
 #define BOARD_PANEL_OFFSET_X 0
+#endif
+#ifndef BOARD_PANEL_BACKLIGHT_OFFSET
+#define BOARD_PANEL_BACKLIGHT_OFFSET 0
 #endif
 #ifndef BOARD_PANEL_MEMORY_WIDTH
 #define BOARD_PANEL_MEMORY_WIDTH BOARD_PANEL_WIDTH
@@ -106,6 +110,7 @@ class Device : public lgfx::LGFX_Device {
       auto c = light_.config();
       c.pin_bl = BOARD_PANEL_BACKLIGHT_PIN;
       c.invert = !BOARD_PANEL_BACKLIGHT_ACTIVE_HIGH;
+      c.offset = BOARD_PANEL_BACKLIGHT_OFFSET;
       c.freq = 12000;
       c.pwm_channel = 7;
       light_.config(c);
