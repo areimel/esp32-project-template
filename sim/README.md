@@ -10,10 +10,20 @@ panel colours, brightness, refresh or touch.
 It builds `env:sim` once per board that has a display in `boards/boards.yaml`
 (board chosen by `SIM_BOARD`, version fixed to `0.0.0-sim`), runs
 `program <board-id> <w> <h> <round> <mono> <outdir>`, and fails unless every PNG
-has the board's size. `sim/main.cpp` implements `display::Screen` by PNG-encoding the
+has the board's size. `sim/include/PngScreen.h` implements `display::Screen` by PNG-encoding the
 canvas (round panels get a mid-grey mask outside the circle), `sim/include/M5GFX.h`
 only supplies `M5Canvas`, and `scripts/sim_build.py` drops `M5GFX.cpp` from the stock library.
 Mono boards show the single splash frame and rate-limited pushes (`Display::tick`).
+
+## Desk clock faces: `--clock`
+
+    .venv/bin/python scripts/sim.py --clock [board-id ...]   # default: nmtv nerdstick
+
+Builds the host-only `env:sim-clock` and writes every face of
+[examples/desk-clock](../examples/desk-clock/README.md), plus `-syncing`,
+`-longest` and a few other states, to `.pio/sim/clock/`. `sim/clock_main.cpp`
+holds the sample data; the PNG-encoding screen it shares with `sim/main.cpp` is
+in `sim/include/PngScreen.h`. Layout only, like the other screenshots.
 
 ## Preview-only devices: `--models`
 

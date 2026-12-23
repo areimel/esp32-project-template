@@ -8,7 +8,8 @@
   configuration is WiFi credentials provisioned over Improv Serial.
 - Targets are the envs in `platformio.ini`: `sticks3`, `stopwatch`, `esp32s3`,
   `esp32c3`, `esp32`, `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328`, `x4`,
-  `nerdstick`, `nmtv`, `sticks3-macro`, `nmtv-clock`, plus the host envs `native` and `sim`, on the pinned
+  `nerdstick`, `nmtv`, `sticks3-macro`, `nmtv-clock`, `nerdstick-clock`, plus the
+  host envs `native`, `sim` and `sim-clock`, on the pinned
   pioarduino platform (Arduino-ESP32 3.3.x), NimBLE, M5Unified and M5GFX. Do not bump pins without
   a build of every env.
 - Preserve user changes. Do not push commits unless requested. Use a TODO list
@@ -70,7 +71,8 @@
   Compile success is the only claim for `esp32c3`, `esp32`, `stopwatch`,
   `cyd`, `cyd2usb`, `cydusbc`, `jc2432w328` and `x4`. On `nerdstick` the screen,
   buttons, BLE pairing, bond reset and WiFi were observed on one unit (2026-12-23);
-  typing, Improv and OTA there stay pending. On `nmtv` and `nmtv-clock` the screen, touch pad,
+  typing, Improv and OTA there stay pending; with `nerdstick-clock` the
+  screens, buttons, WiFi, NTP and weather were observed (2026-12-23). On `nmtv` and `nmtv-clock` the screen, touch pad,
   WiFi, NTP and weather were observed on one unit (2026-12-21); BLE, Improv
   and OTA there stay pending. A simulated PNG is not
   display rendering. Make no battery
@@ -114,7 +116,8 @@
 - `lib/storage`: microSD (`storage::begin()` after `board::begin()`).
   `FEATURE_SD`.
 - `sim/` and `scripts/sim.py`: host screenshots of the display code through
-  `env:sim`; `sim/baseline/` is the 240x135 reference.
+  `env:sim`; `sim/baseline/` is the 240x135 reference. `--clock` renders the
+  desk-clock faces through `env:sim-clock`.
 - `src/main.cpp`: wiring only: board -> gestures -> keyboard -> status view.
 - `scripts/package_firmware.py` and `scripts/firmware_images.py`: read build
   outputs, validate images and the NVS-overlap guard, write ESP Web Tools
@@ -134,14 +137,15 @@
 
 ## examples/desk-clock
 
-Built by env `nmtv-clock` (board `nmtv`); it has its own `config.yaml`,
+Built by envs `nmtv-clock` (board `nmtv`) and `nerdstick-clock` (board
+`nerdstick`); it has its own `config.yaml`,
 `config_schema.py` (`clock` and `weather` sections), `include/` headers, sources
 in `src/` and host tests (`test/test_clock_*`). The `include/` headers are pure
 and carry no hardware includes. Faces only read `Model` and set request flags;
 they never call the board, WiFi or the network. Weather coordinates live only
 in `secrets.yaml` (`weather_lat`, `weather_lon`), never in `config.yaml`, and a
 build that has them must not be published. The example is not packaged; its
-env name differs from its board id, like `sticks3-macro`.
+env names differ from their board ids, like `sticks3-macro`.
 
 ## examples/macro-clicker
 
@@ -173,7 +177,8 @@ environment must contain PyYAML for the pre-build generator.
   them) and verify a build after integration.
 - Display changes: also run `.venv/bin/python scripts/sim.py --check-baseline`
   (the sticks3 PNGs must stay byte-identical); `scripts/check.sh` does this
-  locally and drops the byte compare when `CI` is set.
+  locally and drops the byte compare when `CI` is set. For desk-clock faces
+  also look at `scripts/sim.py --clock`.
 - Web changes: `npm ci`, `npm run check`, `npm test` and `npm run build` in `web/`.
 - Model changes: `npm run models <id>` in `web/`, commit the GLB, and look at
   every view on `/three-js-test`. For a preview-only device re-render its screen

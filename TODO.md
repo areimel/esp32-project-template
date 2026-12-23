@@ -77,6 +77,13 @@ size match the env, and close serial monitors. Port names are examples.
   and good with 192. The 3 s hold at boot cleared the bonds. Not observed: typing on a
   host, Improv, OTA, the web installer flow, restoring the backup.
 
+- 2026-12-23, same NerdMiner Stick, desk clock (`nerdstick-clock`, built on
+  `feat/nerdstick-desk-clock`), observed by Claude over USB serial: boots,
+  connects to WiFi with dev credentials, gets its first NTP sync and fetches
+  weather (HTTP 200, parsed). Observed by the user (build a3dfce2): all seven screens look
+  right, lower = next, upper = previous, holding either runs the screen's action, and the
+  last screen and 24 h choice survive a restart. Not observed: Improv, OTA, a failed fetch.
+
 Except where an entry above says otherwise, display, pairing, typing, buttons,
 gestures, the picker, bond reset, Improv
 provisioning, OTA and all other boards remain pending.
@@ -256,6 +263,16 @@ Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
 - [ ] Improv Serial provisioning persists across a reboot.
 - [ ] OTA upload works in a development build.
 - [ ] A real web install (`installer: true` is set), and a restore of the backup.
+- [x] 2026-12-23: desk clock (`nerdstick-clock`) boots, connects to WiFi with dev
+  credentials, syncs NTP and fetches weather (USB serial).
+- [x] 2026-12-23: desk clock: the seven screens look right on the panel.
+- [x] 2026-12-23: desk clock: the lower button goes to the next screen and the upper to the
+  previous one.
+- [x] 2026-12-23: desk clock: holding either button runs the screen's action.
+- [x] 2026-12-23: desk clock: the last screen and the 12/24 h choice are remembered across a
+  restart.
+- [ ] Desk clock: Improv Serial provisioning.
+- [ ] Desk clock: OTA upload in a development build.
 
 ## `sticks3-macro` (macro clicker example)
 

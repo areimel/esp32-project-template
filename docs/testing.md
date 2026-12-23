@@ -12,6 +12,7 @@ or battery runtime; those are physical checks tracked in [../TODO.md](../TODO.md
 | Native C++ tests | `.venv/bin/pio test -e native` | tools only |
 | Python tests | `.venv/bin/python -m unittest discover -s scripts/tests -v` | a firmware build of every env first |
 | Screenshots | `.venv/bin/python scripts/sim.py [--check-baseline] [board-id ...]` | tools only |
+| Desk clock screenshots | `.venv/bin/python scripts/sim.py --clock [board-id ...]` ([details](../sim/README.md#desk-clock-faces---clock)) | tools only |
 | All host checks | `bash scripts/check.sh` | a firmware build of every env first |
 | Firmware build | `.venv/bin/pio run -e <env>` | tools only |
 | List envs | `python scripts/list_envs.py` | nothing |
