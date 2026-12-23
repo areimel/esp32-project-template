@@ -11,7 +11,7 @@
 #            "EST5EDT,M3.2.0,M11.1.0"; format: 12 or 24; ntp: server hostname (1-64)
 #   weather  enabled; units: imperial or metric; refresh_min: 10-180.
 #            Without a location in secrets.yaml the weather face asks for one.
-# The app handles navigation itself, so the touch pad's gestures are unassigned.
+# The app handles navigation itself, so the buttons' gestures are unassigned.
 # The shared sections are described in the root config.yaml; BLE is off here.
 
 schema: config_schema.py

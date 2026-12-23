@@ -11,6 +11,8 @@ M5Canvas& begin(Display& display) {
   return display.canvas();
 }
 
+bool wide() { return draw::width() >= 300 && draw::width() * 2 >= draw::height() * 3; }
+
 const char* syncText(const Model& m) {
   return (m.wifi == Wifi::Connected || m.wifi == Wifi::Connecting) ? "SYNCING TIME" : "NO WIFI";
 }

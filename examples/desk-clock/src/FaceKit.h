@@ -12,6 +12,8 @@ extern const Face kFaceDigital, kFaceAnalog, kFaceWord, kFaceBinary, kFaceWeathe
 
 namespace facekit {
 M5Canvas& begin(Display& display);  // clears the canvas to the background and returns it
+// Room to put things side by side (320x170). Squarer and smaller panels keep the stacked layouts.
+bool wide();
 // "SYNCING TIME" once WiFi is up or coming up, "NO WIFI" otherwise (shown until the first NTP sync).
 const char* syncText(const Model& m);
 // Draws `s` centred at the largest size in 1..maxSize that fits the width; returns the text height.

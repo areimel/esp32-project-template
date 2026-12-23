@@ -1,9 +1,10 @@
-// Desk clock: faces paged with one button (or the touch pad), NTP time, weather and system info.
+// Desk clock: faces paged with one or two buttons (or the touch pad), NTP time, weather and system info.
 // Wiring only: board -> gesture -> face -> display. Logic lives in include/ and the face files.
 #include <Arduino.h>
 #include <WiFi.h>
 
 #include "Board.h"
+#include "Controls.h"
 #include "Display.h"
 #include "Draw.h"
 #include "Every.h"
@@ -28,7 +29,10 @@ constexpr uint8_t kBrightnessCount = sizeof kBrightness / sizeof kBrightness[0];
 
 Display disp;  // not `display`: that is the namespace of display::Screen
 Settings settings("deskclock");
-Gesture gesture{AppConfig::DEBOUNCE_MS, AppConfig::DOUBLE_CLICK_MS, AppConfig::LONG_PRESS_MS};
+constexpr uint8_t kButtons = controls::used(BOARD_PHYSICAL_BUTTONS);
+Gesture gestures[controls::kMaxButtons] = {
+    {AppConfig::DEBOUNCE_MS, AppConfig::DOUBLE_CLICK_MS, AppConfig::LONG_PRESS_MS},
+    {AppConfig::DEBOUNCE_MS, AppConfig::DOUBLE_CLICK_MS, AppConfig::LONG_PRESS_MS}};
 Model model;
 Every infoTimer(1000);
 uint8_t face = 0;
@@ -72,17 +76,29 @@ void consumeRequests() {
   }
 }
 
-void handle(GestureEvent ev) {
-  switch (ev) {
-    case GestureEvent::SINGLE: setFace(pageNext(face, kFaceCount)); break;
-    case GestureEvent::DOUBLE: setFace(pagePrev(face, kFaceCount)); break;
-    case GestureEvent::HOLD:
+void handle(controls::Command command) {
+  switch (command) {
+    case controls::Command::Next: setFace(pageNext(face, kFaceCount)); break;
+    case controls::Command::Previous: setFace(pagePrev(face, kFaceCount)); break;
+    case controls::Command::Action:
       if (kFaces[face].action) kFaces[face].action(model);
       consumeRequests();
       break;
     default: return;
   }
   dirty = true;
+}
+
+void updateButtons(uint32_t now) {
+  for (uint8_t i = 0; i < kButtons; ++i) {
+    const controls::Command command = controls::commandFor(i, gestures[i].update(board::isPressed(i), now));
+    if (command == controls::Command::Action) {  // holding both buttons acts once
+      for (uint8_t other = 0; other < kButtons; ++other) {
+        if (other != i) gestures[other].cancel();
+      }
+    }
+    handle(command);
+  }
 }
 
 #if FEATURE_WIFI
@@ -139,8 +155,10 @@ void setup() {
   net::beginOta(AppConfig::WIFI_HOSTNAME, AppConfig::OTA_PASSWORD, onOtaStart);
 #endif
   board::update();
-  gesture.setAssigned(true, true);
-  gesture.reset(board::isPressed(0), millis());
+  for (uint8_t i = 0; i < kButtons; ++i) {
+    gestures[i].setAssigned(controls::wantsDouble(kButtons), true);
+    gestures[i].reset(board::isPressed(i), millis());
+  }
 }
 
 void loop() {
@@ -156,7 +174,7 @@ void loop() {
 #endif
   timesync::update(model.wifi == Wifi::Connected);
 
-  handle(gesture.update(board::isPressed(0), now));
+  updateButtons(now);
 
   model.timeValid = timesync::now(model.local);
   const int second = model.timeValid ? model.local.tm_sec : int(now / 1000 % 60);  // tick anyway before the first sync
