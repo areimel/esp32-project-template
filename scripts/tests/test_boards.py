@@ -25,9 +25,10 @@ class BoardValidationTests(unittest.TestCase):
                 validate_board(board_id, board)
 
     def test_required_boards_exist(self):
-        for board_id in ("cyd", "cyd2usb", "cydusbc", "jc2432w328", "nmtv", "stopwatch", "x4"):
+        for board_id in ("cyd", "cyd2usb", "cydusbc", "jc2432w328", "nerdstick", "nmtv", "stopwatch", "x4"):
             self.assertIn(board_id, BOARDS)
         self.assertIs(BOARDS["x4"]["installer"], False)
+        self.assertIs(BOARDS["nerdstick"]["installer"], True)  # screen and buttons confirmed 2026-12-23
         self.assertIs(BOARDS["nmtv"]["installer"], True)  # screen and touch seen working 2026-12-21
 
     def test_unknown_keys(self):
@@ -139,6 +140,35 @@ class DriverSchemaTests(unittest.TestCase):
         self.bad("x4", lambda r: r["panel"].pop("busy"), "boards.x4.panel.busy")
         self.bad("x4", lambda r: r.update(buttons=6), "boards.x4.buttons")
 
+    def test_panel_needs_exactly_one_bus(self):
+        self.bad("nerdstick", lambda r: r["panel"].pop("parallel"), "boards.nerdstick.panel")
+        spi = BOARDS["nmtv"]["panel"]["spi"]
+        self.bad("nerdstick", lambda r: r["panel"].update(spi=spi), "boards.nerdstick.panel")
+        self.bad("x4", lambda r: r["panel"].pop("spi"), "boards.x4.panel.spi")
+
+    def test_parallel_bus(self):
+        where = "boards.nerdstick.panel.parallel"
+        bus = lambda **kw: lambda r: r["panel"]["parallel"].update(kw)
+        self.bad("nerdstick", bus(data=[39, 40, 41, 42, 45, 46, 47]), f"{where}.data")
+        self.bad("nerdstick", bus(data=[39, 39, 41, 42, 45, 46, 47, 48]), f"{where}.data")
+        self.bad("nerdstick", bus(clk=1), f"{where}.clk")
+        self.bad("nerdstick", lambda r: r["panel"]["parallel"].pop("wr"), f"{where}.wr")
+        self.bad("nerdstick", lambda r: r.update(chip="ESP32"), where)
+        parallel = BOARDS["nerdstick"]["panel"]["parallel"]
+        self.bad("x4", lambda r: r["panel"].update(parallel=parallel), "boards.x4.panel.parallel")
+        self.bad("x4", lambda r: r["panel"].update(offset_x=1), "boards.x4.panel.offset_x")
+
+    def test_backlight_offset_range(self):
+        for offset in (-1, 256):
+            self.bad("nerdstick", lambda r: r["panel"]["backlight"].update(offset=offset),
+                     "boards.nerdstick.panel.backlight.offset")
+
+    def test_panel_window_fits_controller_memory(self):
+        self.bad("nerdstick", lambda r: r["panel"].update(memory_width=200), "boards.nerdstick.panel.memory_width")
+        self.bad("nerdstick", lambda r: r["panel"].update(offset_x=-1), "boards.nerdstick.panel.offset_x")
+        # An offset without memory_width would not fit the panel's own width.
+        self.bad("nerdstick", lambda r: r["panel"].pop("memory_width"), "boards.nerdstick.panel.memory_width")
+
     def test_rotation_range(self):
         self.bad("sticks3", lambda r: r.update(rotation=4), "boards.sticks3.rotation")
         self.bad("cyd", lambda r: r["panel"].update(rotation=-1), "boards.cyd.panel.rotation")
@@ -204,6 +234,21 @@ class BoardDefinesTests(unittest.TestCase):
         self.assertNotIn("BOARD_BUTTON_PINS", d)
         self.assertEqual(button_count({"button_pins": [0], "touch_pads": [32]}), 2)
         self.assertEqual(unused_libs(BOARDS["nmtv"], {}), ["storage", "epd"])
+
+    def test_nerdstick_macros(self):
+        d = self.defines("nerdstick")
+        self.assertEqual((d["BOARD_BUTTON_PINS"], d["BOARD_HOLD_BUTTONS"]), ("{0,14}", 2))
+        self.assertEqual((d["BOARD_DISPLAY_W"], d["BOARD_DISPLAY_H"]), (320, 170))
+        self.assertEqual((d["BOARD_PANEL_WIDTH"], d["BOARD_PANEL_HEIGHT"]), (170, 320))
+        self.assertEqual((d["BOARD_PANEL_OFFSET_X"], d["BOARD_PANEL_MEMORY_WIDTH"]), (35, 240))
+        self.assertEqual(d["BOARD_PANEL_PARALLEL_DATA"], "{39,40,41,42,45,46,47,48}")
+        pins = [d[f"BOARD_PANEL_PARALLEL_{k}"] for k in ("WR", "RD", "DC", "CS", "RST")]
+        self.assertEqual(pins, [8, 9, 7, 6, 5])
+        self.assertEqual((d["BOARD_PANEL_POWER_PIN"], d["BOARD_PANEL_POWER_ACTIVE_HIGH"]), (15, 1))
+        self.assertEqual(d["BOARD_PANEL_BACKLIGHT_OFFSET"], 192)
+        # Observed on hardware 2026-12-23: colours, inversion and orientation.
+        self.assertEqual((d["BOARD_PANEL_BGR"], d["BOARD_PANEL_INVERT"], d["BOARD_ROTATION"]), (1, 1, 1))
+        self.assertNotIn("BOARD_PANEL_SPI_HOST", d)
 
     def test_x4_macros(self):
         d = self.defines("x4")

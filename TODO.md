@@ -56,7 +56,29 @@ size match the env, and close serial monitors. Port names are examples.
   provisioning from the web installer, OTA, the web installer flow itself,
   the IO39 `VN` net, power draw. The panel worked at the configured 40 MHz.
 
-Display, pairing, typing, buttons, gestures, the picker, bond reset, Improv
+- 2026-12-23, NerdMiner Stick (`nerdstick`), observed by Claude with esptool
+  and the USB ID (no template firmware involved): ESP32-S3 (QFN56) rev 0.2,
+  16 MB quad flash (0xEF/0x4018), no embedded PSRAM reported, native
+  USB-Serial/JTAG (303a:1001), secure boot and flash encryption off. The
+  installed app was the user's own `claude-desktop-buddy` build, not NerdMiner;
+  the user confirmed its picture was correct and that the device has no
+  battery. The stock firmware and partition table are unknown.
+
+- 2026-12-23, same NerdMiner Stick, observed by the user looking at the device
+  and by Claude over USB serial. A throwaway pin probe found no PSRAM in octal or
+  quad mode, no I2C device on GPIO 17/18 or 43/44, external pull-ups on GPIO 0
+  and 14, and a floating GPIO 4. Pressing the buttons moved GPIO 14 (upper) and
+  GPIO 0 (lower); the power button restarted the chip. Default app
+  (`nerdstick`, commit 9c91760 plus the panel changes that followed it): boots, logs
+  `ESP32 Starter ... on NerdMiner Stick (T-Display-S3 pinout) (2 buttons)`,
+  WiFi connects with dev credentials and a phone pairs over Bluetooth. The
+  picture is upright and complete; `bgr: false` showed orange as blue, `bgr: true`
+  and `invert: true` are right. The backlight looked dim with `offset` 0 and 96
+  and good with 192. The 3 s hold at boot cleared the bonds. Not observed: typing on a
+  host, Improv, OTA, the web installer flow, restoring the backup.
+
+Except where an entry above says otherwise, display, pairing, typing, buttons,
+gestures, the picker, bond reset, Improv
 provisioning, OTA and all other boards remain pending.
 
 ## All boards
@@ -215,6 +237,25 @@ the web installer (`installer: true`).
 - [x] 2026-12-21: screen and touch confirmed, so `installer: true` is set in
   `boards/boards.yaml`. Still pending: a real packaged install through the web
   installer, and a restore of the NMMiner backup.
+
+## NerdMiner Stick (`nerdstick`)
+
+Reference: [docs/hardware/nerdstick.md](docs/hardware/nerdstick.md).
+
+- [x] 2026-12-23: full 16 MB backup taken outside the repo and verified against
+  the flash before the first write.
+- [x] 2026-12-23: the default app boots and prints its version and 2 buttons.
+- [x] 2026-12-23: picture upright and complete; colours correct with `bgr: true`.
+- [x] 2026-12-23: GPIO 14 is the upper button and GPIO 0 the lower one, with the
+  buttons on the right.
+- [x] 2026-12-23: holding both buttons for 3 s at boot clears bonds.
+- [x] 2026-12-23: Bluetooth pairs with a phone; WiFi connects with dev credentials.
+- [x] 2026-12-23: the power button restarts the device.
+- [ ] A button types its combo on a computer; single, double and long press work.
+- [ ] GPIO 0 held during reset enters download mode.
+- [ ] Improv Serial provisioning persists across a reboot.
+- [ ] OTA upload works in a development build.
+- [ ] A real web install (`installer: true` is set), and a restore of the backup.
 
 ## `sticks3-macro` (macro clicker example)
 
