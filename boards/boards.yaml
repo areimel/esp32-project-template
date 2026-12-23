@@ -138,6 +138,32 @@ nmtv:
     backlight: {pin: 19, active_high: false}
     power: {pin: 21, active_high: false}
 
+# "NerdMiner Stick": looks like an M5Stack Stick-S3 but has the LilyGO T-Display-S3 pinout,
+# with an 8-bit parallel ST7789 (docs/hardware/nerdstick.md). ESP32-S3, 16 MB flash, no PSRAM.
+# Pins were read from firmware that drives this unit's screen; the 170x320 window and offset are
+# the T-Display-S3's published values. GPIO0 is also BOOT. No battery.
+nerdstick:
+  label: "NerdMiner Stick (T-Display-S3 pinout)"
+  chip: ESP32-S3
+  driver: lgfx
+  button_pins: [0, 14]
+  rotation: 1
+  display: {width: 320, height: 170}
+  battery: false
+  installer: false
+  panel:
+    type: st7789
+    invert: true
+    bgr: false
+    rotation: 0
+    width: 170          # visible part of the controller's 240 columns
+    height: 320
+    offset_x: 35
+    memory_width: 240
+    parallel: {data: [39, 40, 41, 42, 45, 46, 47, 48], wr: 8, rd: 9, dc: 7, cs: 6, rst: 5, hz: 16000000}
+    backlight: {pin: 38, active_high: true}
+    power: {pin: 15, active_high: true}
+
 # Guition JC2432W328: USB-C only, not pin-compatible with the 028 (backlight 27, I2C touch).
 jc2432w328:
   label: "Guition JC2432W328 (ST7789)"

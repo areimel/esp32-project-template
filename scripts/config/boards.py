@@ -25,8 +25,13 @@ def firmware_version(cwd):
     return out or "0.0.0-dev"
 
 
+def _pin_list(pins):
+    return "{" + ",".join(map(str, pins)) + "}"
+
+
 def _flatten(prefix, value, out):
-    """Append (BOARD_<PATH>, int) for nested ints/bools; a `type: foo` becomes ..._TYPE_FOO 1."""
+    """Append (BOARD_<PATH>, int) for nested ints/bools and {a,b} for pin lists; a `type: foo`
+    becomes ..._TYPE_FOO 1."""
     for key, item in value.items():
         name = f"{prefix}_{key.upper()}"
         if isinstance(item, dict):
@@ -35,6 +40,8 @@ def _flatten(prefix, value, out):
             out.append((f"{prefix}_TYPE_{item.upper()}", 1))
         elif isinstance(item, (bool, int)):
             out.append((name, int(item)))
+        elif isinstance(item, list):
+            out.append((name, _pin_list(item)))
 
 
 def hold_buttons(board):
@@ -61,9 +68,9 @@ def board_defines(board_id, board, features, version):
              ("BOARD_HOLD_BUTTONS", hold_buttons(board)),
              ("BOARD_HAS_TOUCH", int(bool(board.get("touch"))))]
     if pins:
-        plain.append(("BOARD_BUTTON_PINS", "{" + ",".join(map(str, pins)) + "}"))
+        plain.append(("BOARD_BUTTON_PINS", _pin_list(pins)))
     if pads:
-        plain.append(("BOARD_TOUCH_PAD_PINS", "{" + ",".join(map(str, pads)) + "}"))
+        plain.append(("BOARD_TOUCH_PAD_PINS", _pin_list(pads)))
     plain.append(("BOARD_TOUCH_PADS", len(pads)))
     if not power:  # a panel.power row is flattened below as BOARD_PANEL_POWER_PIN / _ACTIVE_HIGH
         plain += [("BOARD_PANEL_POWER_PIN", -1), ("BOARD_PANEL_POWER_ACTIVE_HIGH", 0)]

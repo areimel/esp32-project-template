@@ -13,6 +13,8 @@ DRIVERS = ("m5", "gpio", "lgfx", "xteink")
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 SPI = {k: (int, True) for k in ("sck", "mosi", "miso", "cs", "dc", "rst", "hz")} | {"host": (int, False)}
+# 8-bit parallel (i80) panel bus; `data` lists D0..D7. BoardLgfx.cpp drives it on the ESP32-S3 only.
+PARALLEL = {k: (int, True) for k in ("wr", "rd", "dc", "cs", "rst", "hz")} | {"data": ("pins", True)}
 CALIBRATION = {k: (int, True) for k in ("x_min", "x_max", "y_min", "y_max")}
 # Touch controllers: allowed keys per type; all listed keys are required.
 TOUCH_TYPES = {
@@ -29,7 +31,8 @@ SCHEMA = {
     "led": ({"pin": (int, True), "rgb": (bool, False), "active_low": (bool, False)}, False),
     "panel": ({"type": (str, True), "invert": (bool, False), "bgr": (bool, False),
                "rotation": (int, False), "width": (int, False), "height": (int, False),
-               "busy": (int, False), "spi": (SPI, True),
+               "offset_x": (int, False), "memory_width": (int, False),
+               "busy": (int, False), "spi": (SPI, False), "parallel": (PARALLEL, False),
                "backlight": ({"pin": (int, True), "active_high": (bool, True)}, False),
                "power": ({"pin": (int, True), "active_high": (bool, True)}, False)}, False),
     "touch": ("touch", False),
@@ -42,7 +45,7 @@ DRIVER_NEEDS = {"lgfx": ("panel", "display"), "m5": ("buttons", "m5_board"),
                 "gpio": ("button_pins",), "xteink": ("panel", "buttons")}
 # What each display driver's C++ reads: panel types it implements and nested keys it needs.
 PANEL_TYPES = {"lgfx": ("ili9341", "st7789"), "xteink": ("ssd1677",)}
-PANEL_NEEDS = {"lgfx": ("width", "height", "backlight", "spi.host"), "xteink": ("busy",)}
+PANEL_NEEDS = {"lgfx": ("width", "height", "backlight"), "xteink": ("busy", "spi")}
 # ESP32 GPIOs wired to a capacitive touch channel (T0, T2..T9); BoardLgfx.cpp reads them with touchRead().
 TOUCH_PAD_GPIOS = (0, 2, 4, 12, 13, 14, 15, 27, 32, 33)
 TOUCH_PAD_DRIVERS = ("lgfx",)
@@ -61,10 +64,32 @@ def _check_panel(board, path):
             if key not in node:
                 raise ConfigError(f"{path}.panel.{dotted}", f"required by driver {driver}")
             node = node[key]
-    if driver == "lgfx" and panel["spi"]["host"] not in (2, 3):
-        raise ConfigError(f"{path}.panel.spi.host", "must be 2 or 3")
+    if driver == "lgfx":
+        _check_lgfx_bus(board, panel, f"{path}.panel")
+    elif "parallel" in panel:
+        raise ConfigError(f"{path}.panel.parallel", f"driver {driver} supports spi only")
     if driver == "xteink" and board["buttons"] != XTEINK_BUTTONS:
         raise ConfigError(f"{path}.buttons", f"driver xteink has {XTEINK_BUTTONS} buttons")
+
+
+def _check_lgfx_bus(board, panel, path):
+    if ("spi" in panel) == ("parallel" in panel):
+        raise ConfigError(path, "needs exactly one of spi or parallel")
+    if "spi" in panel:
+        if panel["spi"].get("host") not in (2, 3):
+            raise ConfigError(f"{path}.spi.host", "must be 2 or 3")
+    else:
+        if board["chip"] != "ESP32-S3":
+            raise ConfigError(f"{path}.parallel", "needs chip ESP32-S3")
+        data = panel["parallel"]["data"]
+        if len(data) != 8 or len(set(data)) != 8:
+            raise ConfigError(f"{path}.parallel.data", "must list 8 different pins, D0 to D7")
+    # The controller's memory can be wider than the glass; the visible window must fit in it.
+    offset = panel.get("offset_x", 0)
+    if offset < 0:
+        raise ConfigError(f"{path}.offset_x", "must not be negative")
+    if panel.get("memory_width", panel["width"]) < panel["width"] + offset:
+        raise ConfigError(f"{path}.memory_width", "must be at least width + offset_x")
 
 
 def _check_touch_pads(board, path):

@@ -19,12 +19,58 @@ using PanelType = lgfx::Panel_ST7789;
 constexpr uint8_t kDummyReadPixel = 16;
 #endif
 
-// Panel SPI is host 2 or 3 in the table. The XPT2046 is bit-banged, leaving the other host to SD.
-constexpr spi_host_device_t kPanelHost = BOARD_PANEL_SPI_HOST == 3 ? SPI3_HOST : SPI2_HOST;
+// The panel sits on a table row's `parallel` (8-bit i80, ESP32-S3) or `spi` bus.
+#ifdef BOARD_PANEL_PARALLEL_DATA
+using BusType = lgfx::Bus_Parallel8;
+constexpr int8_t kPanelCs = BOARD_PANEL_PARALLEL_CS;
+constexpr int8_t kPanelRst = BOARD_PANEL_PARALLEL_RST;
+constexpr bool kReadable = false;  // nothing reads the panel back; reads are untested on this bus
+
+void configureBus(BusType& bus) {
+  constexpr int8_t kData[] = BOARD_PANEL_PARALLEL_DATA;
+  auto c = bus.config();
+  c.freq_write = BOARD_PANEL_PARALLEL_HZ;
+  c.pin_wr = BOARD_PANEL_PARALLEL_WR;
+  c.pin_rd = BOARD_PANEL_PARALLEL_RD;
+  c.pin_rs = BOARD_PANEL_PARALLEL_DC;
+  for (uint8_t i = 0; i < sizeof(kData); ++i) c.pin_data[i] = kData[i];
+  bus.config(c);
+}
+#else
+using BusType = lgfx::Bus_SPI;
+constexpr int8_t kPanelCs = BOARD_PANEL_SPI_CS;
+constexpr int8_t kPanelRst = BOARD_PANEL_SPI_RST;
+constexpr bool kReadable = BOARD_PANEL_SPI_MISO >= 0;  // panels without MISO wired cannot be read back
+
+void configureBus(BusType& bus) {
+  auto c = bus.config();
+  // Host 2 or 3 in the table. The XPT2046 is bit-banged, leaving the other host to SD.
+  c.spi_host = BOARD_PANEL_SPI_HOST == 3 ? SPI3_HOST : SPI2_HOST;
+  c.spi_mode = 0;
+  c.freq_write = BOARD_PANEL_SPI_HZ;
+  c.freq_read = 16000000;
+  c.spi_3wire = false;
+  c.use_lock = true;
+  c.dma_channel = SPI_DMA_CH_AUTO;
+  c.pin_sclk = BOARD_PANEL_SPI_SCK;
+  c.pin_mosi = BOARD_PANEL_SPI_MOSI;
+  c.pin_miso = BOARD_PANEL_SPI_MISO;
+  c.pin_dc = BOARD_PANEL_SPI_DC;
+  bus.config(c);
+}
+#endif
+
+// Set only where the controller's memory is wider than the glass.
+#ifndef BOARD_PANEL_OFFSET_X
+#define BOARD_PANEL_OFFSET_X 0
+#endif
+#ifndef BOARD_PANEL_MEMORY_WIDTH
+#define BOARD_PANEL_MEMORY_WIDTH BOARD_PANEL_WIDTH
+#endif
 
 class Device : public lgfx::LGFX_Device {
   PanelType panel_;
-  lgfx::Bus_SPI bus_;
+  BusType bus_;
   lgfx::Light_PWM light_;
 #if BOARD_TOUCH_TYPE_XPT2046
   Touch_XPT2046 touch_;
@@ -34,34 +80,22 @@ class Device : public lgfx::LGFX_Device {
 
  public:
   Device() {
-    {
-      auto c = bus_.config();
-      c.spi_host = kPanelHost;
-      c.spi_mode = 0;
-      c.freq_write = BOARD_PANEL_SPI_HZ;
-      c.freq_read = 16000000;
-      c.spi_3wire = false;
-      c.use_lock = true;
-      c.dma_channel = SPI_DMA_CH_AUTO;
-      c.pin_sclk = BOARD_PANEL_SPI_SCK;
-      c.pin_mosi = BOARD_PANEL_SPI_MOSI;
-      c.pin_miso = BOARD_PANEL_SPI_MISO;
-      c.pin_dc = BOARD_PANEL_SPI_DC;
-      bus_.config(c);
-      panel_.setBus(&bus_);
-    }
+    configureBus(bus_);
+    panel_.setBus(&bus_);
     {
       auto c = panel_.config();
-      c.pin_cs = BOARD_PANEL_SPI_CS;
-      c.pin_rst = BOARD_PANEL_SPI_RST;
+      c.pin_cs = kPanelCs;
+      c.pin_rst = kPanelRst;
       c.pin_busy = -1;
-      c.panel_width = c.memory_width = BOARD_PANEL_WIDTH;
+      c.panel_width = BOARD_PANEL_WIDTH;
+      c.memory_width = BOARD_PANEL_MEMORY_WIDTH;
       c.panel_height = c.memory_height = BOARD_PANEL_HEIGHT;
-      c.offset_x = c.offset_y = 0;
+      c.offset_x = BOARD_PANEL_OFFSET_X;
+      c.offset_y = 0;
       c.offset_rotation = BOARD_PANEL_ROTATION;
       c.dummy_read_pixel = kDummyReadPixel;
       c.dummy_read_bits = 1;
-      c.readable = BOARD_PANEL_SPI_MISO >= 0;  // write-only panels (MISO not wired) cannot be read back
+      c.readable = kReadable;
       c.invert = BOARD_PANEL_INVERT;
       c.rgb_order = !BOARD_PANEL_BGR;  // lgfx rgb_order=false is the BGR panel wiring the table calls bgr
       c.dlen_16bit = false;
