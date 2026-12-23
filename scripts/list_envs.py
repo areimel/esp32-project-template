@@ -1,11 +1,11 @@
-"""Print a JSON array of every PlatformIO [env:*] name except host-only `native` and `sim`."""
+"""Print a JSON array of every PlatformIO [env:*] name except the host-only ones (HOST_ONLY)."""
 import configparser
 import json
 import sys
 from pathlib import Path
 
 
-HOST_ONLY = {"native", "sim"}
+HOST_ONLY = {"native", "sim", "sim-clock"}
 
 
 def list_envs(ini_path):

@@ -6,15 +6,17 @@ from pathlib import Path
 
 Import("env")  # noqa: F821 -- provided by PlatformIO/SCons
 
-# env:sim is a host build that still needs the generated header and board macros.
-if env["PIOPLATFORM"] != "native" or env["PIOENV"] == "sim":  # noqa: F821
+SIM_ENVS = ("sim", "sim-clock")
+
+# The sim envs are host builds that still need the generated header and board macros.
+if env["PIOPLATFORM"] != "native" or env["PIOENV"] in SIM_ENVS:  # noqa: F821
     project_dir = Path(env.subst("$PROJECT_DIR"))  # noqa: F821
     sys.path.insert(0, str(project_dir / "scripts"))
     from config.boards import board_defines, firmware_version, load_boards, select_board, unused_libs
     from config.core import ConfigError, Context, load_secrets
     from generate_config import generate
 
-    sim = env["PIOENV"] == "sim"  # noqa: F821
+    sim = env["PIOENV"] in SIM_ENVS  # noqa: F821
     board_id = env.GetProjectOption("custom_board", env["PIOENV"])  # noqa: F821
     if sim:
         board_id = os.environ.get("SIM_BOARD", board_id)
